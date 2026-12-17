@@ -19,14 +19,20 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
         cache: 'no-store',
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Failed to load inquiries.');
+      if (!res.ok) {
+        const error = new Error(data?.error || 'Failed to load inquiries.');
+        error.status = res.status;
+        throw error;
+      }
       setFlights(Array.isArray(data?.flights) ? data.flights : []);
       setUmrah(Array.isArray(data?.umrah) ? data.umrah : []);
       setError('');
     } catch (loadError) {
       setError(
         isBn
-          ? 'বুকিংয়ের তথ্য লোড করা যায়নি। অ্যাডমিন লগইন ও ডেটাবেস সংযোগ পরীক্ষা করুন।'
+          ? loadError.status === 401
+            ? 'অ্যাডমিন সেশন শেষ হয়েছে। আবার লগইন করুন।'
+            : `বুকিং লোড হয়নি: ${loadError.message || 'ডেটাবেস সংযোগ পরীক্ষা করুন।'}`
           : loadError.message || 'Unable to load booking records.'
       );
     } finally {

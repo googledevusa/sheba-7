@@ -8,6 +8,7 @@ import {
   createUmrahBookingSnapshot,
   ensureUmrahInquiryDetailsTable,
 } from '@/lib/umrahInquiryDetails';
+import { ensureInquiryTables } from '@/lib/inquiryTables';
 
 const formatBDT = (amount) => `৳${Number(amount || 0).toLocaleString('en-US')}`;
 
@@ -99,7 +100,7 @@ export async function POST(request) {
     const pricePerPerson = bookingSnapshot.pricing.perPersonSubtotal;
     const totalPackageCost = bookingSnapshot.pricing.total;
 
-    await ensureUmrahInquiryDetailsTable(pool);
+    await ensureInquiryTables(pool);
 
     await pool.query(
       `INSERT INTO umrah_inquiries (

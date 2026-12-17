@@ -4,6 +4,7 @@ import {
   generateReferenceCode,
   sendInquiryEmails,
 } from '@/lib/inquiryMailer';
+import { ensureFlightInquiryTable } from '@/lib/inquiryTables';
 
 export async function POST(request) {
   try {
@@ -22,6 +23,8 @@ export async function POST(request) {
     }
 
     const referenceCode = generateReferenceCode('FLT');
+
+    await ensureFlightInquiryTable(pool);
 
     await pool.query(
       `INSERT INTO flight_inquiries (

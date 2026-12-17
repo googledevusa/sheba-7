@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/mysql';
 import { hasValidAdminSession } from '@/lib/admin-auth';
+import {
+  ensureFlightInquiryTable,
+  ensureInquiryTables,
+} from '@/lib/inquiryTables';
 import { ensureUmrahInquiryDetailsTable } from '@/lib/umrahInquiryDetails';
 
 export async function GET(request) {
@@ -11,6 +15,8 @@ export async function GET(request) {
 
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') || 'all';
+
+    await ensureInquiryTables(db);
 
     let flights = [];
     let umrah = [];
@@ -23,7 +29,6 @@ export async function GET(request) {
     }
 
     if (type === 'all' || type === 'umrah') {
-      await ensureUmrahInquiryDetailsTable(db);
       const [umrahRows] = await db.query(
         `SELECT inquiries.*, details.selected_data
          FROM umrah_inquiries AS inquiries
@@ -46,7 +51,9 @@ export async function GET(request) {
   } catch (error) {
     console.error('GET /api/admin/inquiries error:', error);
     return NextResponse.json(
-      { error: 'Failed to load inquiries' },
+      {
+        error: `Failed to load inquiries${error?.code ? ` (${error.code})` : ''}: ${error?.message || 'Database error'}`,
+      },
       { status: 500 }
     );
   }
@@ -67,6 +74,8 @@ export async function PATCH(request) {
 
     if (source === 'umrah') {
       await ensureUmrahInquiryDetailsTable(db);
+    } else {
+      await ensureFlightInquiryTable(db);
     }
     const table = source === 'umrah' ? 'umrah_inquiries' : 'flight_inquiries';
     await db.query(`UPDATE ${table} SET status = ? WHERE id = ?`, [status, id]);
@@ -75,7 +84,7 @@ export async function PATCH(request) {
   } catch (error) {
     console.error('PATCH /api/admin/inquiries error:', error);
     return NextResponse.json(
-      { error: 'Failed to update inquiry status' },
+      { error: `Failed to update inquiry status${error?.code ? ` (${error.code})` : ''}: ${error?.message || 'Database error'}` },
       { status: 500 }
     );
   }
