@@ -509,8 +509,10 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
                     <span className="inq-order-customer"><strong>{row.customer_name}</strong><small>{row.customer_phone}</small></span>
                     <span className="inq-order-package"><strong>{row.package_name}</strong><small>{row.duration_days} {isBn ? 'দিন' : 'days'} · {row.travelers} {isBn ? 'জন' : 'travelers'}</small></span>
                     <span className="inq-order-price">{formatBDT(row.total_package_cost)}</span>
-                    <span className={`inq-order-status ${row.status || 'new'}`}>{row.status || 'new'}</span>
-                    <span className="inq-order-open">{isBn ? 'বিস্তারিত দেখুন →' : 'View details →'}</span>
+                    <span className="inq-order-actions">
+                      <span className={`inq-order-status ${row.status || 'new'}`}>{row.status || 'new'}</span>
+                      <span className="inq-order-open">{isBn ? 'বিস্তারিত দেখুন' : 'View details'} <b aria-hidden="true">→</b></span>
+                    </span>
                   </button>
                 ))}
                 {umrah.length === 0 && <p className="inq-mobile-empty">{isBn ? 'কোনো ওমরাহ বুকিং পাওয়া যায়নি।' : 'No Umrah bookings found.'}</p>}
@@ -763,19 +765,31 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
         }
         .inq-umrah-block > .inq-table-scroll,
         .inq-umrah-block > .inq-mobile-cards { display:none !important; }
-        .inq-order-list { display:grid; gap:9px; }
-        .inq-order-row { display:grid; grid-template-columns:minmax(120px,.9fr) minmax(140px,1fr) minmax(160px,1.25fr) minmax(100px,.7fr) auto auto; align-items:center; gap:14px; width:100%; min-width:0; padding:15px 16px; border:1px solid #e0e8f3; border-radius:12px; background:#fff; color:#1b2a45; text-align:left; cursor:pointer; transition:border-color 150ms ease,background 150ms ease,box-shadow 150ms ease,transform 150ms ease; }
+        .inq-order-list { display:grid; gap:9px; container-type:inline-size; container-name:order-list; }
+        .inq-order-row { display:grid; grid-template-columns:minmax(80px,.7fr) minmax(105px,.95fr) minmax(190px,1.8fr) auto minmax(110px,auto); align-items:center; gap:12px; width:100%; min-width:0; padding:14px 15px; border:1px solid #e0e8f3; border-radius:12px; background:#fff; color:#1b2a45; text-align:left; cursor:pointer; transition:border-color 150ms ease,background 150ms ease,box-shadow 150ms ease,transform 150ms ease; }
         .inq-order-row:hover,.inq-order-row:focus-visible { border-color:#9bb8f5; background:#f8fbff; box-shadow:0 7px 18px rgba(29,92,230,.09); transform:translateY(-1px); outline:none; }
         .inq-order-ref { color:#536681; font-size:.82rem; font-weight:800; overflow-wrap:anywhere; }
         .inq-order-customer,.inq-order-package { display:grid; gap:3px; min-width:0; }
-        .inq-order-customer strong,.inq-order-package strong { overflow:hidden; color:#122044; text-overflow:ellipsis; white-space:nowrap; }
-        .inq-order-customer small,.inq-order-package small { overflow:hidden; color:#74819a; text-overflow:ellipsis; white-space:nowrap; }
+        .inq-order-customer strong,.inq-order-package strong { color:#122044; overflow-wrap:anywhere; }
+        .inq-order-package strong { font-size:.92rem; line-height:1.35; }
+        .inq-order-customer small,.inq-order-package small { color:#74819a; overflow-wrap:anywhere; }
         .inq-order-price { color:#1d5ce6; font-weight:900; white-space:nowrap; }
+        .inq-order-actions { display:flex; align-items:center; justify-content:flex-end; gap:9px; min-width:0; }
         .inq-order-status { padding:5px 9px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:.75rem; font-weight:800; text-transform:capitalize; white-space:nowrap; }
         .inq-order-status.confirmed { background:#dcfce7; color:#15803d; }
         .inq-order-status.cancelled { background:#fee2e2; color:#b91c1c; }
         .inq-order-status.contacted { background:#fff7d6; color:#a16207; }
-        .inq-order-open { color:#1d5ce6; font-size:.82rem; font-weight:800; white-space:nowrap; }
+        .inq-order-open { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:8px 11px; border:1px solid #1d5ce6; border-radius:9px; background:linear-gradient(135deg,#1d5ce6,#087fb8); color:#fff; box-shadow:0 4px 10px rgba(29,92,230,.17); font-size:.78rem; font-weight:900; white-space:nowrap; transition:filter 150ms ease,transform 150ms ease,box-shadow 150ms ease; }
+        .inq-order-row:hover .inq-order-open,.inq-order-row:focus-visible .inq-order-open { filter:brightness(1.08); transform:translateY(-1px); box-shadow:0 6px 14px rgba(29,92,230,.25); }
+        .inq-order-open b { font-size:1rem; line-height:1; }
+        @container order-list (max-width: 880px) {
+          .inq-order-row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"ref price" "customer price" "package package" "actions actions"; gap:6px 12px; padding:13px 14px; }
+          .inq-order-ref { grid-area:ref; }
+          .inq-order-customer { grid-area:customer; }
+          .inq-order-package { grid-area:package; padding-top:5px; }
+          .inq-order-price { grid-area:price; justify-self:end; align-self:center; }
+          .inq-order-actions { grid-area:actions; justify-content:space-between; margin-top:5px; padding-top:10px; border-top:1px solid #edf1f7; }
+        }
         .inq-order-modal-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:start center; overflow-y:auto; padding:clamp(10px,2vw,28px); background:rgba(8,18,46,.68); backdrop-filter:blur(5px); }
         .inq-order-modal { display:flex; flex-direction:column; width:min(100%,1120px); max-height:calc(100dvh - 2 * clamp(10px,2vw,28px)); margin:auto; overflow:hidden; border:1px solid rgba(255,255,255,.45); border-radius:20px; background:#f7f9fd; box-shadow:0 28px 90px rgba(0,0,0,.3); }
         .inq-order-modal-header { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:22px clamp(18px,3vw,34px); background:linear-gradient(120deg,#06133f,#123b88); color:white; }
@@ -885,13 +899,13 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
             margin-right: -2px;
             margin-left: -2px;
           }
-          .inq-order-row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"ref price" "customer status" "package open"; gap:8px 12px; padding:13px; }
+          .inq-order-row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"ref price" "customer price" "package package" "actions actions"; gap:7px 10px; padding:12px; }
           .inq-order-ref { grid-area:ref; }
           .inq-order-customer { grid-area:customer; }
           .inq-order-package { grid-area:package; }
           .inq-order-price { grid-area:price; justify-self:end; }
-          .inq-order-status { grid-area:status; justify-self:end; }
-          .inq-order-open { grid-area:open; justify-self:end; }
+          .inq-order-actions { grid-area:actions; }
+          .inq-order-open { padding:7px 9px; font-size:.74rem; }
           .inq-order-modal-backdrop { padding:0; }
           .inq-order-modal { width:100%; max-height:100dvh; min-height:100dvh; border:0; border-radius:0; }
           .inq-order-modal-header { padding:16px; }
