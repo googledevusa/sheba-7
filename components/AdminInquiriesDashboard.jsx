@@ -230,6 +230,84 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
     window.setTimeout(startPrint, 1600);
   };
 
+  const downloadFlightInvoicePdf = (row) => {
+    const popup = window.open('', '_blank');
+    if (!popup) {
+      setError(
+        isBn
+          ? 'ইনভয়েস খুলতে পারেনি। ব্রাউজারে পপ-আপ অনুমতি দিন।'
+          : 'The invoice window was blocked. Allow pop-ups and try again.'
+      );
+      return;
+    }
+
+    const escapeHtml = (value) =>
+      String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character]);
+    const title = isBn ? 'ফ্লাইট বুকিং ইনভয়েস' : 'Flight Booking Invoice';
+    const invoiceDate = row.created_at
+      ? new Date(row.created_at).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB')
+      : new Date().toLocaleDateString(isBn ? 'bn-BD' : 'en-GB');
+    const travelers = Math.max(1, Number(row.travelers) || 1);
+    const perPerson = Number(row.price_per_person) || Number(row.total_flight_cost) / travelers;
+    const logoUrl = `${window.location.origin}/images/logo.png`;
+    const html = `<!doctype html>
+      <html lang="${isBn ? 'bn' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>${escapeHtml(title)} - ${escapeHtml(row.reference_code)}</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <style>
+          @page { size:A4 portrait; margin:14mm; } * { box-sizing:border-box; }
+          body { margin:0; color:#172033; font:11px/1.45 'Noto Sans Bengali','Plus Jakarta Sans',Arial,sans-serif; }
+          .invoice { width:100%; max-width:780px; margin:0 auto; }
+          .toolbar { display:flex; justify-content:flex-end; margin-bottom:18px; }
+          .toolbar button { border:0; border-radius:8px; padding:10px 15px; color:#fff; background:#1d5ce6; font-weight:800; cursor:pointer; }
+          header { display:flex; justify-content:space-between; align-items:center; gap:18px; padding-bottom:13px; border-bottom:2px solid #1d5ce6; }
+          .logo { width:190px; max-width:100%; height:auto; }
+          h1 { margin:0 0 5px; color:#1d5ce6; font-size:21px; }
+          h2 { margin:0 0 10px; color:#173667; font-size:14px; }
+          p { margin:4px 0; } .muted { color:#64748b; } .meta { text-align:right; }
+          .summary { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:18px 0; }
+          .box { padding:14px; border:1px solid #dbe3ee; border-radius:10px; overflow-wrap:anywhere; }
+          .route { padding:16px; border:1px solid #c9dcff; border-radius:10px; background:#f3f7ff; }
+          .route strong { display:block; color:#173667; font-size:16px; margin-bottom:8px; }
+          .row { display:flex; justify-content:space-between; gap:15px; padding:9px 0; border-bottom:1px solid #e6ebf2; }
+          .row span { color:#64748b; } .total { margin-top:6px; padding-top:12px; border-top:2px solid #1d5ce6; color:#1d5ce6; font-size:18px; font-weight:900; }
+          footer { margin-top:28px; padding-top:10px; border-top:1px solid #dbe3ee; color:#64748b; }
+          @media print { .no-print { display:none !important; } .invoice { max-width:none; } }
+        </style>
+      </head><body><main class="invoice">
+        <div class="toolbar no-print"><button onclick="window.print()">${isBn ? 'PDF ডাউনলোড / প্রিন্ট' : 'Download PDF / Print'}</button></div>
+        <header><div><img class="logo" src="${escapeHtml(logoUrl)}" alt="Sheba Travels International"><p class="muted">shebatravels.net</p></div><div class="meta"><h1>${escapeHtml(title)}</h1><p><strong>${isBn ? 'রেফারেন্স' : 'Reference'}:</strong> ${escapeHtml(row.reference_code)}</p><p><strong>${isBn ? 'তারিখ' : 'Date'}:</strong> ${escapeHtml(invoiceDate)}</p></div></header>
+        <section class="summary">
+          <div class="box"><h2>${isBn ? 'যাত্রীর তথ্য' : 'Traveler Details'}</h2><p><strong>${escapeHtml(row.customer_name)}</strong></p><p>${escapeHtml(row.customer_phone)}</p><p>${escapeHtml(row.customer_email || (isBn ? 'ইমেইল দেওয়া হয়নি' : 'No email provided'))}</p>${row.notes ? `<p>${escapeHtml(row.notes)}</p>` : ''}</div>
+          <div class="box"><h2>${isBn ? 'ফ্লাইট তথ্য' : 'Flight Details'}</h2><p>${escapeHtml(row.airline || '')} ${row.flight_number ? `(${escapeHtml(row.flight_number)})` : ''}</p><p>${escapeHtml(row.trip_type || '')} • ${escapeHtml(row.cabin_class || '')}</p><p>${escapeHtml(travelers)} ${isBn ? 'জন যাত্রী' : `traveler${travelers > 1 ? 's' : ''}`}</p></div>
+        </section>
+        <section class="route"><h2>${isBn ? 'রুট ও সময়সূচি' : 'Route & Schedule'}</h2><strong>${escapeHtml(row.from_route)} → ${escapeHtml(row.to_route)}</strong><p>${isBn ? 'যাত্রার তারিখ' : 'Departure date'}: ${escapeHtml(row.depart_date)}</p>${row.return_date && row.return_date !== 'N/A' ? `<p>${isBn ? 'ফেরার তারিখ' : 'Return date'}: ${escapeHtml(row.return_date)}</p>` : ''}${row.departure_time ? `<p>${isBn ? 'ছাড়ার সময়' : 'Departure time'}: ${escapeHtml(row.departure_time)}</p>` : ''}${row.arrival_time ? `<p>${isBn ? 'পৌঁছানোর সময়' : 'Arrival time'}: ${escapeHtml(row.arrival_time)}</p>` : ''}${row.second_leg && row.second_leg !== 'N/A' ? `<p>${isBn ? 'পরবর্তী ফ্লাইট' : 'Next flight'}: ${escapeHtml(row.second_leg)}</p>` : ''}</section>
+        <section style="max-width:360px;margin:18px 0 0 auto"><div class="row"><span>${isBn ? 'প্রতি যাত্রীর ভাড়া' : 'Fare per traveler'}</span><strong>${escapeHtml(formatBDT(perPerson))}</strong></div><div class="row"><span>${isBn ? 'যাত্রী সংখ্যা' : 'Travelers'}</span><strong>${escapeHtml(travelers)}</strong></div><div class="row total"><span>${isBn ? 'সর্বমোট' : 'Total'}</span><strong>${escapeHtml(formatBDT(row.total_flight_cost))}</strong></div></section>
+        <footer>${isBn ? 'এই ইনভয়েসটি ফ্লাইট অনুসন্ধানের সংরক্ষিত তথ্য ও আনুমানিক ভাড়ার সারসংক্ষেপ।' : 'This invoice summarizes the saved flight request and estimated fare.'}</footer>
+      </main></body></html>`;
+
+    popup.document.open();
+    popup.document.write(html);
+    popup.document.close();
+    popup.focus();
+    let printStarted = false;
+    const startPrint = () => {
+      if (printStarted || popup.closed) return;
+      printStarted = true;
+      popup.print();
+    };
+    const logo = popup.document.querySelector('.logo');
+    if (logo && !logo.complete) logo.addEventListener('load', startPrint, { once: true });
+    window.setTimeout(startPrint, 1600);
+  };
+
   return (
     <div className="admin-inq-wrap">
       <div className="admin-inq-header">
@@ -311,6 +389,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
                       <th>Route & Dates</th>
                       <th>Flight & Class</th>
                       <th>Cost</th>
+                      <th>{isBn ? 'ইনভয়েস' : 'Invoice'}</th>
                       <th>Mail</th>
                       <th>Status</th>
                     </tr>
@@ -342,6 +421,15 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
                         <td>
                           <strong>{formatBDT(row.total_flight_cost)}</strong>
                         </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="inq-invoice-btn"
+                            onClick={() => downloadFlightInvoicePdf(row)}
+                          >
+                            {isBn ? 'PDF ডাউনলোড' : 'Download PDF'}
+                          </button>
+                        </td>
                         <td>{row.email_sent ? 'Sent ✓' : 'Pending'}</td>
                         <td>
                           <select
@@ -359,7 +447,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
                       </tr>
                     ))}
                     {flights.length === 0 && (
-                      <tr><td colSpan={7}>{isBn ? 'কোনো ফ্লাইট বুকিং পাওয়া যায়নি।' : 'No flight bookings found.'}</td></tr>
+                      <tr><td colSpan={8}>{isBn ? 'কোনো ফ্লাইট বুকিং পাওয়া যায়নি।' : 'No flight bookings found.'}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -372,6 +460,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
                     <p>{row.customer_phone}{row.customer_email ? ` • ${row.customer_email}` : ''}</p>
                     <div className="inq-mobile-card-info"><span>{row.from_route} → {row.to_route}</span><span>{row.depart_date}{row.return_date && row.return_date !== 'N/A' ? ` ↔ ${row.return_date}` : ''}</span><span>{row.airline} • {row.cabin_class} • {row.travelers} pax</span></div>
                     <div className="inq-mobile-card-actions"><span>{row.email_sent ? 'Sent ✓' : 'Pending'}</span><select aria-label={isBn ? 'ফ্লাইট বুকিংয়ের অবস্থা' : 'Flight booking status'} value={row.status || 'new'} onChange={(e) => handleStatusChange('flight', row.id, e.target.value)}><option value="new">New</option><option value="contacted">Contacted</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option></select></div>
+                    <button type="button" className="inq-mobile-invoice" onClick={() => downloadFlightInvoicePdf(row)}>{isBn ? 'PDF ইনভয়েস ডাউনলোড' : 'Download PDF Invoice'}</button>
                   </article>
                 ))}
                 {flights.length === 0 && <p className="inq-mobile-empty">{isBn ? 'কোনো ফ্লাইট বুকিং পাওয়া যায়নি।' : 'No flight bookings found.'}</p>}
