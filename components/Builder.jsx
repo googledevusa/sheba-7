@@ -691,13 +691,23 @@ export default function Builder() {
                           </em>
                         </span>
                         <strong className="summary-option-label">{item.optionLabel}</strong>
-                        {item.multipliesByDays && hasSelectedDuration && item.unitPrice > 0 && (
+                        {!item.isOneTime ? (
+                          <small className="summary-formula-hint">
+                            {item.multipliesByDays
+                              ? lang === 'bn'
+                                ? `হিসাব: ${formatBDT(item.unitPrice)} × ${item.dayMultiplier} দিন × ${travelers} জন = ${formatBDT(item.price * travelers)}`
+                                : `Calculation: ${formatBDT(item.unitPrice)} × ${item.dayMultiplier} days × ${travelers} travelers = ${formatBDT(item.price * travelers)}`
+                              : lang === 'bn'
+                              ? `হিসাব: ${formatBDT(item.price)} × ${travelers} জন = ${formatBDT(item.price * travelers)}`
+                              : `Calculation: ${formatBDT(item.price)} × ${travelers} travelers = ${formatBDT(item.price * travelers)}`}
+                          </small>
+                        ) : item.multipliesByDays && hasSelectedDuration && item.unitPrice > 0 ? (
                           <small className="summary-formula-hint">
                             {lang === 'bn'
                               ? `${formatBDT(item.unitPrice)} × ${item.dayMultiplier} দিন`
                               : `${formatBDT(item.unitPrice)} × ${item.dayMultiplier} days`}
                           </small>
-                        )}
+                        ) : null}
                       </div>
                       <span className="summary-item-price">
                         {item.price > 0
