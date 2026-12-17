@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useSiteConfig } from '@/lib/SiteConfigContext';
 
@@ -10,7 +10,6 @@ const ONE_TIME_STEP_KEYS = new Set([
   'makkahHotel',
   'madinahHotel',
   'room', // 5. Select Room Sharing
-  'transport', // 6. Saudi Local Transport
   'ziyarah', // 8. Choose Ziyarah Package
   'guide', // 9. Muallim Guide & Travelers
 ]);
@@ -20,10 +19,14 @@ const ONE_TIME_STEP_IDS = new Set([
   'step-makkah',
   'step-madinah',
   'step-room',
-  'step-transport',
   'step-ziyarah',
   'step-guide',
 ]);
+
+// Bullet train and Saudi transport options are charged per traveler, even in saved
+// configs that still mark them as one-time charges.
+const TRAVELER_MULTIPLIED_STEP_KEYS = new Set(['transport']);
+const TRAVELER_MULTIPLIED_STEP_IDS = new Set(['step-transport']);
 
 // Steps whose price multiplies by Step 1 trip duration (7, 10, 14 days)
 const DURATION_MULTIPLIED_STEP_KEYS = new Set(['hotel', 'makkahHotel', 'madinahHotel']);
@@ -98,6 +101,8 @@ export default function Builder() {
   const totalSteps = steps.length;
 
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
+  const wizardBoxRef = useRef(null);
+  const previousStepIdxRef = useRef(currentStepIdx);
   // Starts completely blank — no pre-selected options
   const [selections, setSelections] = useState({});
   const [travelers, setTravelers] = useState(1);
@@ -115,6 +120,12 @@ export default function Builder() {
   const safeStepIdx = Math.min(currentStepIdx, Math.max(totalSteps - 1, 0));
   const currentStep = steps[safeStepIdx] || null;
   const isLastStep = safeStepIdx === totalSteps - 1;
+
+  useEffect(() => {
+    if (previousStepIdxRef.current === currentStepIdx) return;
+    previousStepIdxRef.current = currentStepIdx;
+    wizardBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [currentStepIdx]);
 
   // Step 1 duration days (7, 10, 14 — defaults to 1 until Step 1 is picked)
   const durationStep = useMemo(
@@ -157,10 +168,19 @@ export default function Builder() {
   // Only include steps that have actually been selected (zero blank rows)
   const selectedSummaryItems = useMemo(() => {
     const toSummaryItem = (step, index, chosenOption, groupTitle) => {
-      const isOneTime =
-        step.isOneTime === undefined
+      const stepIdentity = `${step.key || ''} ${step.id || ''} ${step.titleBn || ''} ${step.titleEn || ''}`;
+      const isBulletTrainStep = /bullet[\s-]*train|বুলেট\s*ট্রেন|haramain/i.test(
+        stepIdentity
+      );
+      const multipliesByTravelers =
+        Boolean(step.multiplyByTravelers) ||
+        isBulletTrainStep ||
+        TRAVELER_MULTIPLIED_STEP_KEYS.has(step.key) ||
+        TRAVELER_MULTIPLIED_STEP_IDS.has(step.id);
+      const isOneTime = !multipliesByTravelers &&
+        (step.isOneTime === undefined
           ? ONE_TIME_STEP_KEYS.has(step.key) || ONE_TIME_STEP_IDS.has(step.id)
-          : Boolean(step.isOneTime);
+          : Boolean(step.isOneTime));
 
       const multipliesByDays =
         Boolean(step.multiplyByDuration) ||
@@ -405,7 +425,7 @@ export default function Builder() {
         {/* Main 2-Column Workspace */}
         <div className="builder-grid">
           {/* LEFT: Active Step Card */}
-          <div className="builder-wizard-box">
+          <div className="builder-wizard-box" ref={wizardBoxRef}>
             <div className="wizard-top-meta">
               <span className="wizard-step-counter">
                 {lang === 'bn'
@@ -460,8 +480,8 @@ export default function Builder() {
                   </strong>
                   <small>
                     {lang === 'bn'
-                      ? 'শুধুমাত্র জনপ্রতি ধাপগুলোর সাথে যাত্রী সংখ্যা গুণ হবে (হোটেল, রুম, যাতায়াত, জিয়ারাহ ও মুয়াল্লিম এককালীন)'
-                      : 'Multiplies per-person steps only (Hotel, Room, Transport, Ziyarah & Muallim are fixed one-time)'}
+                      ? 'জনপ্রতি ধাপগুলোর মূল্য যাত্রীসংখ্যা অনুযায়ী গুণ হবে (হোটেল, রুম শেয়ারিং, জিয়ারাহ ও মুয়াল্লিম এককালীন)'
+                      : 'Per-person prices multiply by traveler count (Hotel, Room Sharing, Ziyarah & Muallim are fixed one-time charges).'}
                   </small>
                 </div>
 
@@ -825,6 +845,10 @@ export default function Builder() {
           grid-template-columns: 1.45fr 1fr;
           gap: 24px;
           align-items: start;
+        }
+
+        .builder-wizard-box {
+          scroll-margin-top: 96px;
         }
 
         .builder-wizard-box,

@@ -576,22 +576,44 @@ const FALLBACK_CONTEXT = {
 const SiteConfigContext = createContext(null);
 
 function migrateBuilderSteps(steps) {
-  if (!Array.isArray(steps) || !steps.length) return DEFAULT_BUILDER_STEPS;
-
-  const hasLegacySplitHotels = steps.some(
+  let sourceSteps = Array.isArray(steps) && steps.length ? steps : DEFAULT_BUILDER_STEPS;
+  const hasLegacySplitHotels = sourceSteps.some(
     (s) => s.key === 'makkahHotel' || s.key === 'madinahHotel'
   );
 
   if (hasLegacySplitHotels) {
-    return DEFAULT_BUILDER_STEPS;
+    sourceSteps = DEFAULT_BUILDER_STEPS;
   }
 
   const defaultZiyarahStep = DEFAULT_BUILDER_STEPS.find((step) => step.key === 'ziyarah');
-  return steps.map((step) =>
-    step.key === 'ziyarah' && !Array.isArray(step.selectionGroups)
-      ? defaultZiyarahStep
-      : step
-  );
+  return sourceSteps.flatMap((step) => {
+    if (step.key === 'ziyarah' && !Array.isArray(step.selectionGroups)) {
+      return [defaultZiyarahStep];
+    }
+
+    const ziyarahGroups = (step.selectionGroups || []).filter((group) =>
+      ['madinah', 'makkah'].includes(group.key)
+    );
+    const hasBothGroupOptions = ziyarahGroups.length === 2 &&
+      ziyarahGroups.every((group) =>
+        (step.options || []).some((option) => option.groupKey === group.key)
+      );
+
+    if (!hasBothGroupOptions) return [step];
+
+    return ziyarahGroups.map((group) => ({
+      ...step,
+      id: `${step.id}-${group.key}`,
+      key: `${step.key}-${group.key}`,
+      isOneTime: step.isOneTime === undefined ? true : Boolean(step.isOneTime),
+      titleBn: `${group.titleBn} জিয়ারাহ প্যাকেজ নির্বাচন করুন`,
+      titleEn: `Choose ${group.titleEn} Ziyarah Package`,
+      selectionGroups: undefined,
+      options: (step.options || [])
+        .filter((option) => option.groupKey === group.key)
+        .map(({ groupKey, ...option }) => option),
+    }));
+  });
 }
 
 function normalizeParsedConfig(parsed, fallback) {
