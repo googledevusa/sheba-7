@@ -616,6 +616,8 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
           margin: 22px 0 26px;
           padding: clamp(15px, 2.4vw, 24px);
           overflow: hidden;
+          container-type: inline-size;
+          container-name: inquiry-list;
           border: 1px solid #e3eaf4;
           border-radius: 16px;
           background: #ffffff;
@@ -723,6 +725,10 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
         .inq-mobile-invoice { width:100%; margin-top:12px; padding:10px 12px; border:0; border-radius:9px; background:linear-gradient(135deg,#1d5ce6,#0d83bd); color:#fff; font-weight:800; cursor:pointer; }
         .inq-mobile-empty { padding:14px; color:#687995; text-align:center; }
         @media (max-width: 760px) {
+          .inq-table-scroll { display:none; }
+          .inq-mobile-cards { display:grid; gap:12px; }
+        }
+        @container inquiry-list (max-width: 1320px) {
           .inq-table-scroll { display:none; }
           .inq-mobile-cards { display:grid; gap:12px; }
         }
