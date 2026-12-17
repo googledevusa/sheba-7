@@ -185,27 +185,33 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
     <div className="admin-inq-wrap">
       <div className="admin-inq-header">
         <h2>{isBn ? 'ফ্লাইট ও ওমরাহ বুকিং' : 'Flight & Umrah Bookings'}</h2>
-        <div className="admin-inq-tabs">
+        <div className="admin-inq-tabs" role="group" aria-label={isBn ? 'বুকিং ফিল্টার' : 'Booking filters'}>
           <button
             type="button"
             className={activeTab === 'all' ? 'active' : ''}
             onClick={() => setActiveTab('all')}
+            aria-pressed={activeTab === 'all'}
           >
-            {isBn ? 'সব' : 'All'} ({flights.length + umrah.length})
+            <span>{isBn ? 'সব বুকিং' : 'All bookings'}</span>
+            <b>{flights.length + umrah.length}</b>
           </button>
           <button
             type="button"
             className={activeTab === 'flights' ? 'active' : ''}
             onClick={() => setActiveTab('flights')}
+            aria-pressed={activeTab === 'flights'}
           >
-            {isBn ? 'ফ্লাইট বুকিং' : 'Flight Bookings'} ({flights.length})
+            <span>{isBn ? 'ফ্লাইট' : 'Flights'}</span>
+            <b>{flights.length}</b>
           </button>
           <button
             type="button"
             className={activeTab === 'umrah' ? 'active' : ''}
             onClick={() => setActiveTab('umrah')}
+            aria-pressed={activeTab === 'umrah'}
           >
-            {isBn ? 'ওমরাহ বুকিং' : 'Umrah Bookings'} ({umrah.length})
+            <span>{isBn ? 'ওমরাহ' : 'Umrah'}</span>
+            <b>{umrah.length}</b>
           </button>
         </div>
       </div>
@@ -218,8 +224,15 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
         <>
           {(activeTab === 'all' || activeTab === 'flights') && (
             <div className="inq-block">
-              <h3>{isBn ? 'ফ্লাইট বুকিংয়ের তথ্য' : 'Flight Booking Records'}</h3>
-              <div className="inq-table-scroll">
+              <div className="inq-section-heading">
+                <span className="inq-section-icon" aria-hidden="true">✈</span>
+                <div>
+                  <h3>{isBn ? 'ফ্লাইট বুকিংয়ের তথ্য' : 'Flight Booking Records'}</h3>
+                  <p>{isBn ? 'যাত্রী ও ফ্লাইটের অনুরোধ' : 'Traveler and flight requests'}</p>
+                </div>
+                <span className="inq-section-count">{flights.length}</span>
+              </div>
+              <div className="inq-table-scroll inq-flight-table">
                 <table>
                   <thead>
                     <tr>
@@ -286,8 +299,15 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
 
           {(activeTab === 'all' || activeTab === 'umrah') && (
             <div className="inq-block">
-              <h3>{isBn ? 'ওমরাহ প্যাকেজ বুকিংয়ের তথ্য' : 'Umrah Package Bookings'}</h3>
-              <div className="inq-table-scroll">
+              <div className="inq-section-heading">
+                <span className="inq-section-icon inq-umrah-icon" aria-hidden="true">☾</span>
+                <div>
+                  <h3>{isBn ? 'ওমরাহ প্যাকেজ বুকিংয়ের তথ্য' : 'Umrah Package Bookings'}</h3>
+                  <p>{isBn ? 'নির্বাচিত প্যাকেজ ও মূল্য হিসাব' : 'Selected packages and price breakdowns'}</p>
+                </div>
+                <span className="inq-section-count">{umrah.length}</span>
+              </div>
+              <div className="inq-table-scroll inq-umrah-table">
                 <table>
                   <thead>
                     <tr>
@@ -393,10 +413,17 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
 
       <style jsx>{`
         .admin-inq-wrap {
-          padding: 20px;
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
+          padding: clamp(16px, 3vw, 30px);
+          background: linear-gradient(145deg, #ffffff 0%, #f8fbff 100%);
+          border: 1px solid #dbe5f2;
+          border-radius: 20px;
+          box-shadow: 0 18px 45px rgba(15, 35, 75, 0.08);
+        }
+        .admin-inq-header h2 {
+          margin: 0;
+          color: #0f1f46;
+          font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+          letter-spacing: -0.035em;
         }
         .inq-error {
           padding: 12px 14px;
@@ -463,42 +490,167 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
         }
         .admin-inq-tabs {
           display: flex;
-          gap: 8px;
+          flex-wrap: wrap;
+          gap: 9px;
+          padding: 6px;
+          border: 1px solid #e5ebf5;
+          border-radius: 14px;
+          background: #f1f5fb;
         }
         .admin-inq-tabs button {
-          padding: 7px 12px;
-          border: 1px solid #cbd5e1;
-          border-radius: 8px;
-          background: #f8fafc;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          padding: 9px 13px;
+          border: 1px solid transparent;
+          border-radius: 10px;
+          background: transparent;
+          color: #53627b;
           font-weight: 700;
           cursor: pointer;
+          transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+        }
+        .admin-inq-tabs button:hover {
+          color: #1d5ce6;
+          background: #ffffff;
+          transform: translateY(-1px);
+        }
+        .admin-inq-tabs button b,
+        .inq-section-count {
+          display: inline-grid;
+          min-width: 26px;
+          height: 26px;
+          padding: 0 7px;
+          place-items: center;
+          border-radius: 999px;
+          background: #e8eef8;
+          color: #425573;
+          font-size: 0.8rem;
         }
         .admin-inq-tabs button.active {
+          background: #ffffff;
+          color: #1749bd;
+          border-color: #dbe6ff;
+          box-shadow: 0 4px 12px rgba(29, 92, 230, 0.12);
+        }
+        .admin-inq-tabs button.active b {
           background: #1d5ce6;
-          color: #ffffff;
-          border-color: #1d5ce6;
+          color: white;
         }
         .inq-block {
-          margin-bottom: 24px;
+          margin: 22px 0 26px;
+          padding: clamp(15px, 2.4vw, 24px);
+          overflow: hidden;
+          border: 1px solid #e3eaf4;
+          border-radius: 16px;
+          background: #ffffff;
+          box-shadow: 0 8px 24px rgba(15, 35, 75, 0.045);
+        }
+        .inq-section-heading {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 17px;
+        }
+        .inq-section-icon {
+          display: grid;
+          width: 42px;
+          height: 42px;
+          flex: 0 0 auto;
+          place-items: center;
+          border-radius: 13px;
+          background: #eaf1ff;
+          color: #1d5ce6;
+          font-size: 1.2rem;
+        }
+        .inq-umrah-icon {
+          background: #e8f8f2;
+          color: #07835f;
+        }
+        .inq-section-heading h3 {
+          margin: 0;
+          color: #122044;
+          font-size: 1.12rem;
+          line-height: 1.35;
+        }
+        .inq-section-heading p {
+          margin: 3px 0 0;
+          color: #71809a;
+          font-size: 0.82rem;
+        }
+        .inq-section-count {
+          margin-left: auto;
+          background: #edf3ff;
+          color: #1749bd;
+          font-size: 0.9rem;
+          font-weight: 800;
         }
         .inq-table-scroll {
           overflow-x: auto;
+          border: 1px solid #e2eaf5;
+          border-radius: 12px;
+          scrollbar-color: #a9bbd7 #f1f5fa;
+          scrollbar-width: thin;
         }
         table {
           width: 100%;
           border-collapse: collapse;
           font-size: 0.84rem;
         }
+        .inq-flight-table table {
+          min-width: 880px;
+        }
+        .inq-umrah-table table {
+          min-width: 1320px;
+        }
         th,
         td {
           padding: 10px 12px;
-          border: 1px solid #e2e8f0;
+          border-bottom: 1px solid #e8edf5;
           text-align: left;
           vertical-align: top;
+          line-height: 1.55;
         }
         th {
-          background: #f1f5f9;
+          position: sticky;
+          top: 0;
+          background: #f2f6fc;
+          color: #52627b;
           font-weight: 700;
+          white-space: nowrap;
+        }
+        tbody tr:last-child td {
+          border-bottom: 0;
+        }
+        tbody tr:nth-child(even) {
+          background: #fbfcfe;
+        }
+        tbody tr:hover {
+          background: #f4f8ff;
+        }
+        @media (max-width: 640px) {
+          .admin-inq-header {
+            align-items: flex-start;
+          }
+          .admin-inq-tabs {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+          .admin-inq-tabs button {
+            gap: 5px;
+            padding: 8px 6px;
+            font-size: 0.82rem;
+          }
+          .admin-inq-tabs button b {
+            min-width: 22px;
+            height: 22px;
+          }
+          .inq-block {
+            margin-right: -2px;
+            margin-left: -2px;
+          }
         }
       `}</style>
     </div>
