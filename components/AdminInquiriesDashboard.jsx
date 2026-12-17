@@ -147,34 +147,53 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
         <style>
-          @page { size: A4; margin: 16mm; }
+          @page { size: A4 portrait; margin: 8mm; }
           * { box-sizing: border-box; }
-          body { margin: 0; color: #172033; font: 12px/1.55 'Noto Sans Bengali', 'Plus Jakarta Sans', Arial, sans-serif; }
-          .invoice { max-width: 900px; margin: 0 auto; }
+          body { margin: 0; color: #172033; font: 9px/1.25 'Noto Sans Bengali', 'Plus Jakarta Sans', Arial, sans-serif; }
+          .invoice { width: 100%; max-width: 900px; margin: 0 auto; }
           .toolbar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
           .toolbar button { border: 0; border-radius: 7px; background: #1d5ce6; color: white; padding: 10px 16px; font-weight: 700; cursor: pointer; }
-          header { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid #1d5ce6; padding-bottom: 16px; margin-bottom: 22px; }
-          .brand-logo { display: block; width: 220px; max-width: 100%; height: auto; object-fit: contain; object-position: left center; margin: 2px 0 8px; }
-          h1 { color: #1d5ce6; font-size: 24px; margin: 0 0 5px; }
-          h2 { font-size: 15px; margin: 0 0 10px; }
-          p { margin: 3px 0; }
+          header { display: flex; justify-content: space-between; align-items:center; gap: 12px; border-bottom: 1.5px solid #1d5ce6; padding-bottom: 7px; margin-bottom: 9px; }
+          .brand-logo { display: block; width: 155px; max-width: 100%; height: auto; object-fit: contain; object-position: left center; margin: 1px 0 4px; }
+          h1 { color: #1d5ce6; font-size: 17px; line-height:1.2; margin: 0 0 3px; }
+          h2 { font-size: 10px; margin: 0 0 5px; }
+          p { margin: 2px 0; }
           .muted { color: #64748b; }
           .meta { text-align: right; }
-          .customer { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0 24px; }
-          .box { border: 1px solid #dbe3ee; border-radius: 8px; padding: 12px; }
-          table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-          th, td { border: 1px solid #dbe3ee; padding: 8px; text-align: left; vertical-align: top; }
+          .customer { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 8px 0 10px; }
+          .box { border: 1px solid #dbe3ee; border-radius: 6px; padding: 7px; overflow-wrap:anywhere; }
+          table { width: 100%; border-collapse: collapse; margin-top: 4px; table-layout:fixed; }
+          th, td { border: 1px solid #dbe3ee; padding: 3px 4px; text-align: left; vertical-align: top; line-height:1.2; overflow-wrap:anywhere; }
           th { background: #f1f5f9; }
+          th:nth-child(1) { width:17%; } th:nth-child(2) { width:31%; } th:nth-child(3) { width:36%; } th:nth-child(4) { width:16%; }
           .amount { text-align: right; white-space: nowrap; font-weight: 700; }
-          .totals { width: min(100%, 360px); margin: 18px 0 0 auto; }
-          .total-row { display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px solid #e2e8f0; padding: 7px 0; }
-          .grand { color: #1d5ce6; font-size: 17px; font-weight: 800; border-top: 2px solid #1d5ce6; margin-top: 4px; }
-          footer { color: #64748b; border-top: 1px solid #dbe3ee; margin-top: 28px; padding-top: 12px; }
-          @media print { .no-print { display: none !important; } }
+          .totals { width: min(100%, 280px); margin: 8px 0 0 auto; }
+          .total-row { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #e2e8f0; padding: 3px 0; }
+          .grand { color: #1d5ce6; font-size: 12px; font-weight: 800; border-top: 1.5px solid #1d5ce6; margin-top: 2px; }
+          footer { color: #64748b; border-top: 1px solid #dbe3ee; margin-top: 9px; padding-top: 5px; font-size:8px; }
+          tr, .customer, .totals, footer { break-inside: avoid; page-break-inside: avoid; }
+          .compact { font-size:7.5px; line-height:1.12; }
+          .compact .brand-logo { width:125px; }
+          .compact h1 { font-size:14px; }
+          .compact h2 { font-size:8.5px; }
+          .compact header { padding-bottom:5px; margin-bottom:6px; }
+          .compact .customer { gap:6px; margin:5px 0 7px; }
+          .compact .box { padding:5px; }
+          .compact th,.compact td { padding:2px 3px; line-height:1.1; }
+          .compact .totals { margin-top:5px; }
+          .compact .total-row { padding:2px 0; }
+          .compact footer { margin-top:6px; padding-top:3px; }
+          @media print {
+            html, body { width:100%; height:auto; }
+            body { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+            .invoice { width:100%; max-width:none; }
+            .toolbar { display:none !important; }
+            .compact { zoom:.92; }
+          }
         </style>
       </head>
       <body>
-        <main class="invoice">
+        <main class="invoice${items.length >= 8 ? ' compact' : ''}">
           <div class="toolbar no-print"><button onclick="window.print()">${isBn ? 'PDF ডাউনলোড / প্রিন্ট' : 'Download PDF / Print'}</button></div>
           <header>
             <div><img class="brand-logo" src="${escapeHtml(logoUrl)}" alt="Sheba Travels International"><p class="muted">shebatravels.net</p></div>
