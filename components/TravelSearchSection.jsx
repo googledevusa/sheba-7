@@ -971,18 +971,18 @@ export default function TravelSearchSection() {
           {showContactForm && (
             <div className="flight-contact-panel">
               <div className="flight-summary-strip">
-                <strong>
-                  {lang === 'bn' ? 'নির্বাচিত ফ্লাইট তথ্য:' : 'Selected Flight Details:'}
-                </strong>{' '}
-                <span>
+                <span className="flight-summary-icon" aria-hidden="true">✈</span>
+                <div className="flight-summary-copy">
+                  <strong>
+                    {lang === 'bn' ? 'নির্বাচিত ফ্লাইট তথ্য' : 'Selected Flight Details'}
+                  </strong>
+                  <span>
                   {lang === 'bn'
-                    ? `${fromAirport.cityBn} (${fromAirport.code}) → ${toAirport.cityBn} (${toAirport.code}) • ${getTripTypeLabel('bn')} • ${departDate}${
-                        returnDate ? ` ↔ ${returnDate}` : ''
-                      } • ${travelers} জন`
-                    : `${fromAirport.cityEn} (${fromAirport.code}) → ${toAirport.cityEn} (${toAirport.code}) • ${getTripTypeLabel('en')} • ${departDate}${
-                        returnDate ? ` ↔ ${returnDate}` : ''
-                      } • ${travelers} ${travelers > 1 ? 'Travelers' : 'Traveler'}`}
-                </span>
+                    ? `${fromAirport.cityBn} (${fromAirport.code}) → ${toAirport.cityBn} (${toAirport.code}) • ${getTripTypeLabel('bn')} • ${departDate}${returnDate ? ` ↔ ${returnDate}` : ''}`
+                    : `${fromAirport.cityEn} (${fromAirport.code}) → ${toAirport.cityEn} (${toAirport.code}) • ${getTripTypeLabel('en')} • ${departDate}${returnDate ? ` ↔ ${returnDate}` : ''}`}
+                  </span>
+                </div>
+                <span className="flight-summary-travelers">👤 {travelers} {lang === 'bn' ? 'জন' : travelers > 1 ? 'Travelers' : 'Traveler'}</span>
               </div>
 
               {/* Filters Sidebar + Flight Results Layout */}
@@ -1462,17 +1462,18 @@ export default function TravelSearchSection() {
           align-items: start;
         }
         .flight-filters-sidebar {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          padding: 16px;
+          background: linear-gradient(160deg, #ffffff, #f7faff);
+          border: 1px solid #dce6f4;
+          border-radius: 16px;
+          padding: 18px;
+          box-shadow: 0 12px 28px rgba(19, 46, 91, 0.07);
         }
         .filters-top-bar {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding-bottom: 12px;
-          border-bottom: 1px solid #e2e8f0;
+          padding-bottom: 13px;
+          border-bottom: 1px solid #e3eaf4;
         }
         .filters-top-bar h3 {
           margin: 0;
@@ -1481,12 +1482,19 @@ export default function TravelSearchSection() {
           color: #0f172a;
         }
         .filters-reset-btn {
-          background: none;
-          border: none;
-          color: #2563eb;
+          background: #eff5ff;
+          border: 1px solid #d8e6ff;
+          border-radius: 8px;
+          color: #1d5ce6;
           font-size: 0.78rem;
           font-weight: 700;
+          padding: 6px 10px;
           cursor: pointer;
+          transition: background .16s ease, border-color .16s ease;
+        }
+        .filters-reset-btn:hover {
+          background: #e2edff;
+          border-color: #b8d0ff;
         }
         .filter-group {
           padding: 14px 0;
@@ -1500,7 +1508,7 @@ export default function TravelSearchSection() {
           margin: 0 0 10px;
           font-size: 0.88rem;
           font-weight: 700;
-          color: #0f172a;
+          color: #203553;
         }
         .filter-sub-caption {
           font-size: 0.78rem;
@@ -1515,11 +1523,32 @@ export default function TravelSearchSection() {
         .filter-checkbox-row {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 9px;
+          padding: 7px 8px;
+          border: 1px solid transparent;
+          border-radius: 9px;
+          background: transparent;
           font-size: 0.84rem;
-          color: #1e293b;
+          color: #33445f;
           cursor: pointer;
           margin: 0;
+          transition: background .16s ease, border-color .16s ease, color .16s ease;
+        }
+        .filter-checkbox-row:hover {
+          border-color: #e0e9f7;
+          background: #ffffff;
+        }
+        .filter-checkbox-row:has(input:checked) {
+          border-color: #c9dcff;
+          background: #eef5ff;
+          color: #1749bd;
+        }
+        .filter-checkbox-row input {
+          width: 16px;
+          height: 16px;
+          flex: 0 0 auto;
+          margin: 0;
+          accent-color: #1d5ce6;
         }
         .airline-badge-mini {
           display: inline-flex;
@@ -1527,8 +1556,8 @@ export default function TravelSearchSection() {
           justify-content: center;
           width: 24px;
           height: 18px;
-          border-radius: 4px;
-          background: #eff6ff;
+          border-radius: 6px;
+          background: #eaf1ff;
           color: #1d4ed8;
           font-size: 0.68rem;
           font-weight: 800;
@@ -1630,7 +1659,8 @@ export default function TravelSearchSection() {
         }
         .flight-item-card.is-selected {
           border-color: #1d5ce6;
-          background: #f8fbff;
+          background: linear-gradient(135deg, #f4f8ff, #ffffff 75%);
+          box-shadow: 0 8px 22px rgba(29, 92, 230, 0.11);
         }
         .flight-item-main {
           display: flex;
@@ -1682,20 +1712,34 @@ export default function TravelSearchSection() {
         .per-flight-seat-label {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 9px;
           margin: 0;
-          font-size: 0.78rem;
-          font-weight: 700;
-          color: #334155;
+          font-size: 0.8rem;
+          font-weight: 800;
+          color: #334967;
         }
+        .per-flight-seat-label span { white-space:nowrap; }
         .per-flight-seat-label select {
-          padding: 4px 8px;
-          border: 1px solid #cbd5e1;
-          border-radius: 6px;
-          background: #ffffff;
-          font-size: 0.78rem;
-          font-weight: 700;
-          color: #0f172a;
+          min-width: 170px;
+          min-height: 38px;
+          padding: 7px 34px 7px 11px;
+          border: 1px solid #c8d7ed;
+          border-radius: 9px;
+          background: linear-gradient(180deg, #ffffff, #f7faff);
+          box-shadow: 0 2px 4px rgba(15, 35, 75, .04);
+          font-size: 0.82rem;
+          font-weight: 800;
+          color: #18375f;
+          cursor: pointer;
+          transition: border-color .16s ease, box-shadow .16s ease;
+        }
+        .per-flight-seat-label select:hover {
+          border-color:#8eb2ed;
+        }
+        .per-flight-seat-label select:focus-visible {
+          outline:none;
+          border-color:#1d5ce6;
+          box-shadow:0 0 0 3px rgba(29,92,230,.14);
         }
         .flight-details-btn {
           padding: 5px 10px;
@@ -1748,6 +1792,45 @@ export default function TravelSearchSection() {
           text-align: center;
         }
 
+        .flight-summary-strip {
+          display:flex;
+          align-items:center;
+          gap:12px;
+          padding:13px 16px;
+          border:1px solid #c7dcff;
+          border-left:4px solid #1d5ce6;
+          border-radius:13px;
+          background:linear-gradient(105deg,#eaf2ff,#f7faff 72%,#eef8ff);
+          color:#25446e;
+          box-shadow:0 7px 18px rgba(29,92,230,.07);
+        }
+        .flight-summary-icon {
+          display:grid;
+          width:38px;
+          height:38px;
+          flex:0 0 auto;
+          place-items:center;
+          border-radius:11px;
+          background:#d8e8ff;
+          color:#1d5ce6;
+          font-size:1.15rem;
+        }
+        .flight-summary-copy { display:grid; gap:3px; min-width:0; }
+        .flight-summary-copy strong { color:#163d7b; font-size:.91rem; }
+        .flight-summary-copy span { color:#425d82; font-size:.83rem; line-height:1.45; }
+        .flight-summary-travelers {
+          flex:0 0 auto;
+          margin-left:auto;
+          padding:7px 10px;
+          border:1px solid #d7e5fa;
+          border-radius:999px;
+          background:rgba(255,255,255,.8);
+          color:#28518c;
+          font-size:.78rem;
+          font-weight:800;
+          white-space:nowrap;
+        }
+
         @media (max-width: 860px) {
           .flight-results-layout {
             grid-template-columns: 1fr;
@@ -1755,6 +1838,20 @@ export default function TravelSearchSection() {
           .details-grid {
             grid-template-columns: 1fr;
           }
+        }
+        @media (max-width: 560px) {
+          .flight-summary-strip { align-items:flex-start; gap:9px; padding:11px; }
+          .flight-summary-icon { width:32px; height:32px; }
+          .flight-summary-copy span { font-size:.78rem; }
+          .flight-summary-travelers { margin-left:0; align-self:center; padding:5px 7px; font-size:.72rem; }
+          .flight-item-main { flex-direction:column-reverse; gap:9px; }
+          .flight-item-price { display:flex; align-items:baseline; justify-content:space-between; gap:10px; width:100%; text-align:left; }
+          .flight-item-price span { white-space:normal; text-align:right; }
+          .flight-item-card { padding:12px; }
+          .per-flight-seat-label { align-items:flex-start; flex-direction:column; }
+          .per-flight-seat-label select { min-width:0; width:100%; }
+          .per-flight-controls { align-items:stretch; }
+          .flight-details-btn { min-height:38px; }
         }
       `}</style>
     </section>
