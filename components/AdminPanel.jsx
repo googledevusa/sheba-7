@@ -354,7 +354,7 @@ export default function AdminPanel() {
             )}
 
             {activeTab === 'umrah-inquiries' && (
-              <AdminInquiriesDashboard initialTab="umrah" />
+              <AdminInquiriesDashboard initialTab="umrah" builderSteps={config.builderSteps} />
             )}
 
             {activeTab === 'packages' && (

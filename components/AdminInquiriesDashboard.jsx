@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useLanguage } from '@/lib/LanguageContext';
+import AdminUmrahOrderForm from '@/components/AdminUmrahOrderForm';
 
-export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
+export default function AdminInquiriesDashboard({ initialTab = 'all', builderSteps = [] }) {
   const { lang } = useLanguage();
   const isBn = lang === 'bn';
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -11,6 +12,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
   const [umrah, setUmrah] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showCustomOrder, setShowCustomOrder] = useState(false);
 
   const loadInquiries = async () => {
     setLoading(true);
@@ -116,6 +118,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
           .join('')
       : `<tr><td colspan="4">${isBn ? 'এই পুরোনো বুকিংয়ের নির্বাচিত ধাপের বিস্তারিত সংরক্ষিত নেই।' : 'Detailed selected steps were not saved for this older booking.'}</td></tr>`;
     const title = isBn ? 'বুকিং ইনভয়েস' : 'Booking Invoice';
+    const logoUrl = `${window.location.origin}/images/logo.png`;
     const html = `<!doctype html>
       <html lang="${isBn ? 'bn' : 'en'}">
       <head>
@@ -133,6 +136,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
           .toolbar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
           .toolbar button { border: 0; border-radius: 7px; background: #1d5ce6; color: white; padding: 10px 16px; font-weight: 700; cursor: pointer; }
           header { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid #1d5ce6; padding-bottom: 16px; margin-bottom: 22px; }
+          .brand-logo { display: block; width: 220px; max-width: 100%; height: auto; object-fit: contain; object-position: left center; margin: 2px 0 8px; }
           h1 { color: #1d5ce6; font-size: 24px; margin: 0 0 5px; }
           h2 { font-size: 15px; margin: 0 0 10px; }
           p { margin: 3px 0; }
@@ -155,7 +159,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
         <main class="invoice">
           <div class="toolbar no-print"><button onclick="window.print()">${isBn ? 'PDF ডাউনলোড / প্রিন্ট' : 'Download PDF / Print'}</button></div>
           <header>
-            <div><h1>Sheba Travels International</h1><p class="muted">shebatravels.net</p></div>
+            <div><img class="brand-logo" src="${escapeHtml(logoUrl)}" alt="Sheba Travels International"><p class="muted">shebatravels.net</p></div>
             <div class="meta"><h1>${escapeHtml(title)}</h1><p><strong>${isBn ? 'রেফারেন্স' : 'Reference'}:</strong> ${escapeHtml(row.reference_code)}</p><p><strong>${isBn ? 'তারিখ' : 'Date'}:</strong> ${escapeHtml(invoiceDate)}</p></div>
           </header>
           <section class="customer">
@@ -178,13 +182,30 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
     popup.document.write(html);
     popup.document.close();
     popup.focus();
-    window.setTimeout(() => popup.print(), 700);
+    let printStarted = false;
+    const startPrint = () => {
+      if (printStarted || popup.closed) return;
+      printStarted = true;
+      popup.print();
+    };
+    const logo = popup.document.querySelector('.brand-logo');
+    if (logo && !logo.complete) logo.addEventListener('load', startPrint, { once: true });
+    window.setTimeout(startPrint, 1600);
   };
 
   return (
     <div className="admin-inq-wrap">
       <div className="admin-inq-header">
         <h2>{isBn ? 'ফ্লাইট ও ওমরাহ বুকিং' : 'Flight & Umrah Bookings'}</h2>
+        {initialTab === 'umrah' && (
+          <button
+            type="button"
+            className="inq-create-order-btn"
+            onClick={() => setShowCustomOrder((visible) => !visible)}
+          >
+            <span aria-hidden="true">＋</span>{isBn ? 'কাস্টম অর্ডার তৈরি' : 'Build Custom Order'}
+          </button>
+        )}
         <div className="admin-inq-tabs" role="group" aria-label={isBn ? 'বুকিং ফিল্টার' : 'Booking filters'}>
           <button
             type="button"
@@ -215,6 +236,18 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
           </button>
         </div>
       </div>
+
+      {showCustomOrder && (
+        <AdminUmrahOrderForm
+          builderSteps={builderSteps}
+          lang={lang}
+          onCancel={() => setShowCustomOrder(false)}
+          onCreated={async () => {
+            setShowCustomOrder(false);
+            await loadInquiries();
+          }}
+        />
+      )}
 
       {loading ? (
         <p>{isBn ? 'বুকিংয়ের তথ্য লোড হচ্ছে...' : 'Loading bookings...'}</p>
@@ -425,6 +458,21 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
           font-size: clamp(1.35rem, 2.8vw, 1.85rem);
           letter-spacing: -0.035em;
         }
+        .inq-create-order-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 15px;
+          border: 1px solid #1d5ce6;
+          border-radius: 11px;
+          background: linear-gradient(135deg, #1d5ce6, #0d83bd);
+          color: #fff;
+          box-shadow: 0 7px 16px rgba(29, 92, 230, 0.2);
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .inq-create-order-btn span { font-size: 1.25rem; line-height: 1; }
+        .inq-create-order-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
         .inq-error {
           padding: 12px 14px;
           border: 1px solid #fca5a5;
