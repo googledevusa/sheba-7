@@ -13,6 +13,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showCustomOrder, setShowCustomOrder] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
 
   const loadInquiries = async () => {
     setLoading(true);
@@ -46,6 +47,20 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
     loadInquiries();
   }, [isBn]);
 
+  useEffect(() => {
+    if (!selectedOrder) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setSelectedOrder(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [selectedOrder]);
+
   const handleStatusChange = async (source, id, status) => {
     try {
       const response = await fetch('/api/admin/inquiries', {
@@ -54,6 +69,9 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
         body: JSON.stringify({ source, id, status }),
       });
       if (!response.ok) throw new Error('Failed to update booking status.');
+      if (source === 'umrah') {
+        setSelectedOrder((current) => current?.id === id ? { ...current, status } : current);
+      }
       await loadInquiries();
     } catch (updateError) {
       setError(
@@ -343,7 +361,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
           )}
 
           {(activeTab === 'all' || activeTab === 'umrah') && (
-            <div className="inq-block">
+            <div className="inq-block inq-umrah-block">
               <div className="inq-section-heading">
                 <span className="inq-section-icon inq-umrah-icon" aria-hidden="true">☾</span>
                 <div>
@@ -465,9 +483,52 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
                 ))}
                 {umrah.length === 0 && <p className="inq-mobile-empty">{isBn ? 'কোনো ওমরাহ বুকিং পাওয়া যায়নি।' : 'No Umrah bookings found.'}</p>}
               </div>
+              <div className="inq-order-list">
+                {umrah.map((row) => (
+                  <button type="button" className="inq-order-row" key={`order-row-${row.id}`} onClick={() => setSelectedOrder(row)}>
+                    <span className="inq-order-ref">{row.reference_code}</span>
+                    <span className="inq-order-customer"><strong>{row.customer_name}</strong><small>{row.customer_phone}</small></span>
+                    <span className="inq-order-package"><strong>{row.package_name}</strong><small>{row.duration_days} {isBn ? 'দিন' : 'days'} · {row.travelers} {isBn ? 'জন' : 'travelers'}</small></span>
+                    <span className="inq-order-price">{formatBDT(row.total_package_cost)}</span>
+                    <span className={`inq-order-status ${row.status || 'new'}`}>{row.status || 'new'}</span>
+                    <span className="inq-order-open">{isBn ? 'বিস্তারিত দেখুন →' : 'View details →'}</span>
+                  </button>
+                ))}
+                {umrah.length === 0 && <p className="inq-mobile-empty">{isBn ? 'কোনো ওমরাহ বুকিং পাওয়া যায়নি।' : 'No Umrah bookings found.'}</p>}
+              </div>
             </div>
           )}
         </>
+      )}
+
+      {selectedOrder && (
+        <div className="inq-order-modal-backdrop" role="presentation" onClick={() => setSelectedOrder(null)}>
+          <section
+            className="inq-order-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="inq-order-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="inq-order-modal-header">
+              <div><span className="inq-modal-kicker">{isBn ? 'ওমরাহ অর্ডার' : 'UMRAH ORDER'}</span><h2 id="inq-order-modal-title">{selectedOrder.reference_code}</h2><p>{selectedOrder.package_name}</p><small>{selectedOrder.created_at ? new Date(selectedOrder.created_at).toLocaleString(isBn ? 'bn-BD' : 'en-GB') : ''}</small></div>
+              <button type="button" className="inq-modal-close" aria-label={isBn ? 'বন্ধ করুন' : 'Close details'} onClick={() => setSelectedOrder(null)}>×</button>
+            </header>
+            <div className="inq-order-modal-content">
+              <div className="inq-order-detail-grid">
+                <section className="inq-detail-card"><h3>{isBn ? 'গ্রাহকের তথ্য' : 'Customer'}</h3><strong>{selectedOrder.customer_name}</strong><span>{selectedOrder.customer_phone}</span><span>{selectedOrder.customer_email || (isBn ? 'ইমেইল দেওয়া হয়নি' : 'No email provided')}</span>{selectedOrder.notes && <p>{selectedOrder.notes}</p>}</section>
+                <section className="inq-detail-card"><h3>{isBn ? 'প্যাকেজ ও সফর' : 'Package & Journey'}</h3><strong>{selectedOrder.duration_days} {isBn ? 'দিন' : 'days'} · {selectedOrder.travelers} {isBn ? 'জন যাত্রী' : 'travelers'}</strong><span>{isBn ? 'মক্কা হোটেল' : 'Makkah hotel'}: {selectedOrder.makkah_hotel}</span><span>{isBn ? 'মদিনা হোটেল' : 'Madinah hotel'}: {selectedOrder.madinah_hotel}</span><span>{isBn ? 'যাতায়াত' : 'Transport'}: {selectedOrder.transport_type}</span><span>{isBn ? 'ইমেইল' : 'Email'}: {selectedOrder.email_sent ? 'Sent ✓' : 'Pending'}</span></section>
+              </div>
+              <section className="inq-modal-items-section"><div className="inq-modal-section-title"><div><h3>{isBn ? 'নির্বাচিত ধাপ ও মূল্য হিসাব' : 'Selected Steps & Pricing'}</h3><p>{isBn ? 'প্রতিটি নির্বাচনের পূর্ণ হিসাব' : 'Full calculation for each selection'}</p></div><span>{selectedOrder.selected_data?.items?.length || 0}</span></div>
+                {Array.isArray(selectedOrder.selected_data?.items) && selectedOrder.selected_data.items.length > 0 ? (
+                  <div className="inq-modal-item-list">{selectedOrder.selected_data.items.map((item) => <article className="inq-modal-item" key={item.id}><div><span>{item.stepTitle}</span><strong>{item.optionLabel}</strong><small>{formatItemCalculation(item)}</small></div><b>{formatBDT(item.lineTotal)}</b></article>)}</div>
+                ) : <p className="inq-no-details">{isBn ? 'এই অর্ডারের বিস্তারিত ধাপ সংরক্ষিত নেই।' : 'Selected step details are not available for this order.'}</p>}
+              </section>
+              <section className="inq-modal-footer-grid"><div className="inq-detail-card inq-status-card"><h3>{isBn ? 'অর্ডারের অবস্থা' : 'Order Status'}</h3><select value={selectedOrder.status || 'new'} onChange={(event) => handleStatusChange('umrah', selectedOrder.id, event.target.value)}><option value="new">New</option><option value="contacted">Contacted</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option></select></div><div className="inq-modal-totals"><div><span>{isBn ? 'জনপ্রতি মোট' : 'Per-person subtotal'}</span><strong>{formatBDT(selectedOrder.selected_data?.pricing?.perPersonSubtotal ?? selectedOrder.price_per_person)}</strong></div><div><span>{isBn ? 'এককালীন চার্জ' : 'One-time charges'}</span><strong>{formatBDT(selectedOrder.selected_data?.pricing?.fixedCharges ?? Math.max(0, Number(selectedOrder.total_package_cost || 0) - Number(selectedOrder.price_per_person || 0) * Number(selectedOrder.travelers || 1)))}</strong></div><div><span>{isBn ? 'যাত্রী সংখ্যা' : 'Travelers'}</span><strong>{selectedOrder.travelers}</strong></div><div className="inq-modal-grand-total"><span>{isBn ? 'সর্বমোট' : 'Grand total'}</span><strong>{formatBDT(selectedOrder.selected_data?.pricing?.total ?? selectedOrder.total_package_cost)}</strong></div></div></section>
+              <div className="inq-modal-actions"><button type="button" className="inq-modal-secondary" onClick={() => setSelectedOrder(null)}>{isBn ? 'বন্ধ করুন' : 'Close'}</button><button type="button" className="inq-modal-download" onClick={() => downloadInvoicePdf(selectedOrder)}>{isBn ? '⬇ PDF ইনভয়েস ডাউনলোড' : '⬇ Download PDF Invoice'}</button></div>
+            </div>
+          </section>
+        </div>
       )}
 
       <style jsx>{`
@@ -681,6 +742,57 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
         .inq-umrah-table table {
           min-width: 1320px;
         }
+        .inq-umrah-block > .inq-table-scroll,
+        .inq-umrah-block > .inq-mobile-cards { display:none !important; }
+        .inq-order-list { display:grid; gap:9px; }
+        .inq-order-row { display:grid; grid-template-columns:minmax(120px,.9fr) minmax(140px,1fr) minmax(160px,1.25fr) minmax(100px,.7fr) auto auto; align-items:center; gap:14px; width:100%; min-width:0; padding:15px 16px; border:1px solid #e0e8f3; border-radius:12px; background:#fff; color:#1b2a45; text-align:left; cursor:pointer; transition:border-color 150ms ease,background 150ms ease,box-shadow 150ms ease,transform 150ms ease; }
+        .inq-order-row:hover,.inq-order-row:focus-visible { border-color:#9bb8f5; background:#f8fbff; box-shadow:0 7px 18px rgba(29,92,230,.09); transform:translateY(-1px); outline:none; }
+        .inq-order-ref { color:#536681; font-size:.82rem; font-weight:800; overflow-wrap:anywhere; }
+        .inq-order-customer,.inq-order-package { display:grid; gap:3px; min-width:0; }
+        .inq-order-customer strong,.inq-order-package strong { overflow:hidden; color:#122044; text-overflow:ellipsis; white-space:nowrap; }
+        .inq-order-customer small,.inq-order-package small { overflow:hidden; color:#74819a; text-overflow:ellipsis; white-space:nowrap; }
+        .inq-order-price { color:#1d5ce6; font-weight:900; white-space:nowrap; }
+        .inq-order-status { padding:5px 9px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:.75rem; font-weight:800; text-transform:capitalize; white-space:nowrap; }
+        .inq-order-status.confirmed { background:#dcfce7; color:#15803d; }
+        .inq-order-status.cancelled { background:#fee2e2; color:#b91c1c; }
+        .inq-order-status.contacted { background:#fff7d6; color:#a16207; }
+        .inq-order-open { color:#1d5ce6; font-size:.82rem; font-weight:800; white-space:nowrap; }
+        .inq-order-modal-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:start center; overflow-y:auto; padding:clamp(10px,2vw,28px); background:rgba(8,18,46,.68); backdrop-filter:blur(5px); }
+        .inq-order-modal { display:flex; flex-direction:column; width:min(100%,1120px); max-height:calc(100dvh - 2 * clamp(10px,2vw,28px)); margin:auto; overflow:hidden; border:1px solid rgba(255,255,255,.45); border-radius:20px; background:#f7f9fd; box-shadow:0 28px 90px rgba(0,0,0,.3); }
+        .inq-order-modal-header { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:22px clamp(18px,3vw,34px); background:linear-gradient(120deg,#06133f,#123b88); color:white; }
+        .inq-modal-kicker { color:#a9c5ff; font-size:.72rem; font-weight:900; letter-spacing:.12em; }
+        .inq-order-modal-header h2 { margin:4px 0 2px; color:#fff; font-size:clamp(1.2rem,3vw,1.7rem); overflow-wrap:anywhere; }
+        .inq-order-modal-header p { margin:0; color:#d9e4ff; }
+        .inq-modal-close { display:grid; width:40px; height:40px; flex:0 0 auto; place-items:center; border:1px solid rgba(255,255,255,.24); border-radius:11px; background:rgba(255,255,255,.12); color:#fff; font-size:1.7rem; line-height:1; cursor:pointer; }
+        .inq-order-modal-content { overflow-y:auto; padding:clamp(16px,3vw,30px); }
+        .inq-order-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+        .inq-detail-card { display:grid; align-content:start; gap:7px; min-width:0; padding:17px; border:1px solid #e0e7f1; border-radius:14px; background:white; color:#52627b; overflow-wrap:anywhere; }
+        .inq-detail-card h3 { margin:0 0 3px; color:#15264a; font-size:1rem; }
+        .inq-detail-card strong { color:#1b2a45; }
+        .inq-detail-card p { margin:4px 0 0; white-space:pre-wrap; }
+        .inq-modal-items-section { margin-top:16px; padding:17px; border:1px solid #e0e7f1; border-radius:14px; background:#fff; }
+        .inq-modal-section-title { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
+        .inq-modal-section-title h3 { margin:0; color:#15264a; font-size:1.06rem; }
+        .inq-modal-section-title p { margin:3px 0 0; color:#71809a; font-size:.84rem; }
+        .inq-modal-section-title > span { display:grid; min-width:30px; height:30px; padding:0 8px; place-items:center; border-radius:999px; background:#edf3ff; color:#1749bd; font-weight:900; }
+        .inq-modal-item-list { display:grid; }
+        .inq-modal-item { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; padding:12px 2px; border-top:1px solid #edf1f7; }
+        .inq-modal-item > div { display:grid; gap:3px; min-width:0; }
+        .inq-modal-item > div > span { color:#6b7b95; font-size:.78rem; }
+        .inq-modal-item strong { color:#172644; overflow-wrap:anywhere; }
+        .inq-modal-item small { color:#0876a8; font-size:.82rem; }
+        .inq-modal-item > b { color:#1d5ce6; white-space:nowrap; }
+        .inq-modal-footer-grid { display:grid; grid-template-columns:minmax(190px,.8fr) minmax(280px,1.2fr); gap:14px; margin-top:14px; }
+        .inq-status-card select { width:100%; padding:10px; border:1px solid #d5dfed; border-radius:9px; background:#fff; color:#1b2a45; }
+        .inq-modal-totals { align-self:start; padding:14px 18px; border:1px solid #dfe7f3; border-radius:14px; background:white; }
+        .inq-modal-totals > div { display:flex; justify-content:space-between; gap:16px; padding:7px 0; color:#60708a; }
+        .inq-modal-totals strong { color:#1b2a45; white-space:nowrap; }
+        .inq-modal-totals .inq-modal-grand-total { margin-top:5px; padding-top:12px; border-top:2px solid #d7e3fa; color:#14254b; font-size:1.05rem; font-weight:900; }
+        .inq-modal-grand-total strong { color:#1d5ce6; font-size:1.2rem; }
+        .inq-modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:17px; }
+        .inq-modal-actions button { padding:11px 16px; border-radius:10px; font-weight:800; cursor:pointer; }
+        .inq-modal-secondary { border:1px solid #d5dfed; background:#fff; color:#43536e; }
+        .inq-modal-download { border:1px solid #1d5ce6; background:linear-gradient(135deg,#1d5ce6,#0d83bd); color:#fff; box-shadow:0 6px 14px rgba(29,92,230,.18); }
         .inq-mobile-cards { display: none; }
         th,
         td {
@@ -754,6 +866,21 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
             margin-right: -2px;
             margin-left: -2px;
           }
+          .inq-order-row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"ref price" "customer status" "package open"; gap:8px 12px; padding:13px; }
+          .inq-order-ref { grid-area:ref; }
+          .inq-order-customer { grid-area:customer; }
+          .inq-order-package { grid-area:package; }
+          .inq-order-price { grid-area:price; justify-self:end; }
+          .inq-order-status { grid-area:status; justify-self:end; }
+          .inq-order-open { grid-area:open; justify-self:end; }
+          .inq-order-modal-backdrop { padding:0; }
+          .inq-order-modal { width:100%; max-height:100dvh; min-height:100dvh; border:0; border-radius:0; }
+          .inq-order-modal-header { padding:16px; }
+          .inq-order-modal-content { padding:13px; }
+          .inq-order-detail-grid,.inq-modal-footer-grid { grid-template-columns:1fr; }
+          .inq-detail-card,.inq-modal-items-section { padding:14px; }
+          .inq-modal-actions { position:sticky; bottom:-13px; margin:14px -13px -13px; padding:12px 13px; background:rgba(247,249,253,.96); backdrop-filter:blur(8px); }
+          .inq-modal-actions button { flex:1; padding:11px 8px; font-size:.85rem; }
         }
       `}</style>
     </div>
