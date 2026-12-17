@@ -327,6 +327,18 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
                   </tbody>
                 </table>
               </div>
+              <div className="inq-mobile-cards">
+                {flights.map((row) => (
+                  <article className="inq-mobile-card" key={`mobile-flight-${row.id}`}>
+                    <div className="inq-mobile-card-top"><span>{row.reference_code}</span><strong>{formatBDT(row.total_flight_cost)}</strong></div>
+                    <h4>{row.customer_name}</h4>
+                    <p>{row.customer_phone}{row.customer_email ? ` • ${row.customer_email}` : ''}</p>
+                    <div className="inq-mobile-card-info"><span>{row.from_route} → {row.to_route}</span><span>{row.depart_date}{row.return_date && row.return_date !== 'N/A' ? ` ↔ ${row.return_date}` : ''}</span><span>{row.airline} • {row.cabin_class} • {row.travelers} pax</span></div>
+                    <div className="inq-mobile-card-actions"><span>{row.email_sent ? 'Sent ✓' : 'Pending'}</span><select aria-label={isBn ? 'ফ্লাইট বুকিংয়ের অবস্থা' : 'Flight booking status'} value={row.status || 'new'} onChange={(e) => handleStatusChange('flight', row.id, e.target.value)}><option value="new">New</option><option value="contacted">Contacted</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option></select></div>
+                  </article>
+                ))}
+                {flights.length === 0 && <p className="inq-mobile-empty">{isBn ? 'কোনো ফ্লাইট বুকিং পাওয়া যায়নি।' : 'No flight bookings found.'}</p>}
+              </div>
             </div>
           )}
 
@@ -438,6 +450,20 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
                     )}
                   </tbody>
                 </table>
+              </div>
+              <div className="inq-mobile-cards">
+                {umrah.map((row) => (
+                  <article className="inq-mobile-card" key={`mobile-umrah-${row.id}`}>
+                    <div className="inq-mobile-card-top"><span>{row.reference_code}</span><strong>{formatBDT(row.total_package_cost)}</strong></div>
+                    <h4>{row.customer_name}</h4>
+                    <p>{row.customer_phone}{row.customer_email ? ` • ${row.customer_email}` : ''}</p>
+                    <div className="inq-mobile-card-info"><strong>{row.package_name}</strong><span>{row.duration_days} {isBn ? 'দিন' : 'days'} • {row.travelers} {isBn ? 'জন' : 'travelers'}</span><span>{isBn ? 'মক্কা' : 'Makkah'}: {row.makkah_hotel}</span><span>{isBn ? 'মদিনা' : 'Madinah'}: {row.madinah_hotel}</span><span>{row.transport_type}</span></div>
+                    {Array.isArray(row.selected_data?.items) && row.selected_data.items.length > 0 && <details className="inq-mobile-selected"><summary>{isBn ? `${row.selected_data.items.length}টি নির্বাচিত ধাপ ও হিসাব` : `${row.selected_data.items.length} selected steps & calculations`}</summary><ul>{row.selected_data.items.map((item) => <li key={item.id}><strong>{item.stepTitle}</strong><span>{item.optionLabel}</span><small>{formatItemCalculation(item)}</small><b>{formatBDT(item.lineTotal)}</b></li>)}</ul><div className="inq-selected-totals"><div>{isBn ? 'জনপ্রতি' : 'Per person'} <strong>{formatBDT(row.selected_data.pricing?.perPersonSubtotal)}</strong></div><div>{isBn ? 'এককালীন' : 'Fixed'} <strong>{formatBDT(row.selected_data.pricing?.fixedCharges)}</strong></div></div></details>}
+                    <div className="inq-mobile-card-actions"><span>{row.email_sent ? 'Sent ✓' : 'Pending'}</span><select aria-label={isBn ? 'ওমরাহ বুকিংয়ের অবস্থা' : 'Umrah booking status'} value={row.status || 'new'} onChange={(e) => handleStatusChange('umrah', row.id, e.target.value)}><option value="new">New</option><option value="contacted">Contacted</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option></select></div>
+                    <button type="button" className="inq-mobile-invoice" onClick={() => downloadInvoicePdf(row)}>{isBn ? 'PDF ইনভয়েস ডাউনলোড' : 'Download PDF Invoice'}</button>
+                  </article>
+                ))}
+                {umrah.length === 0 && <p className="inq-mobile-empty">{isBn ? 'কোনো ওমরাহ বুকিং পাওয়া যায়নি।' : 'No Umrah bookings found.'}</p>}
               </div>
             </div>
           )}
@@ -635,6 +661,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
           font-weight: 800;
         }
         .inq-table-scroll {
+          min-width: 0;
           overflow-x: auto;
           border: 1px solid #e2eaf5;
           border-radius: 12px;
@@ -652,6 +679,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
         .inq-umrah-table table {
           min-width: 1320px;
         }
+        .inq-mobile-cards { display: none; }
         th,
         td {
           padding: 10px 12px;
@@ -676,6 +704,27 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
         }
         tbody tr:hover {
           background: #f4f8ff;
+        }
+        .inq-mobile-card { padding:15px; border:1px solid #e0e8f3; border-radius:14px; background:#fff; box-shadow:0 6px 18px rgba(15,35,75,.045); }
+        .inq-mobile-card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding-bottom:10px; border-bottom:1px solid #edf1f7; color:#596983; font-size:.78rem; overflow-wrap:anywhere; }
+        .inq-mobile-card-top strong { color:#1d5ce6; font-size:1rem; white-space:nowrap; }
+        .inq-mobile-card h4 { margin:12px 0 3px; color:#122044; font-size:1rem; }
+        .inq-mobile-card > p { margin:0; color:#64748b; font-size:.84rem; overflow-wrap:anywhere; }
+        .inq-mobile-card-info { display:grid; gap:5px; margin-top:12px; color:#394a66; font-size:.86rem; overflow-wrap:anywhere; }
+        .inq-mobile-card-actions { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid #edf1f7; color:#64748b; font-size:.8rem; }
+        .inq-mobile-card-actions select { max-width:160px; padding:8px 28px 8px 10px; border:1px solid #d5dfed; border-radius:9px; background:#fff; color:#233553; }
+        .inq-mobile-selected { margin-top:13px; padding:10px; border-radius:10px; background:#f6f9ff; }
+        .inq-mobile-selected summary { color:#1d5ce6; font-size:.85rem; font-weight:800; cursor:pointer; }
+        .inq-mobile-selected ul { display:grid; gap:9px; max-height:300px; overflow:auto; margin:10px 0; padding:0; list-style:none; }
+        .inq-mobile-selected li { display:grid; gap:3px; padding-bottom:8px; border-bottom:1px solid #e3eaf4; font-size:.83rem; }
+        .inq-mobile-selected li span { color:#52627b; }
+        .inq-mobile-selected li small { color:#0876a8; }
+        .inq-mobile-selected li b { color:#1d5ce6; }
+        .inq-mobile-invoice { width:100%; margin-top:12px; padding:10px 12px; border:0; border-radius:9px; background:linear-gradient(135deg,#1d5ce6,#0d83bd); color:#fff; font-weight:800; cursor:pointer; }
+        .inq-mobile-empty { padding:14px; color:#687995; text-align:center; }
+        @media (max-width: 760px) {
+          .inq-table-scroll { display:none; }
+          .inq-mobile-cards { display:grid; gap:12px; }
         }
         @media (max-width: 640px) {
           .admin-inq-header {

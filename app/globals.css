@@ -2531,9 +2531,96 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .admin-sidebar {
+    padding: 18px;
+    gap: 14px;
+  }
+
+  .admin-sidebar-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 5px;
+    scrollbar-width: thin;
+  }
+
+  .admin-nav-btn {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .admin-loc-switcher-box {
+    margin-top: 0;
+  }
+
+  .admin-main-content {
+    min-width: 0;
+    padding: clamp(16px, 3vw, 26px);
+  }
+
   .admin-steps-split,
   .admin-stats-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-page-wrap,
+  .admin-page-wrap .container,
+  .admin-shell,
+  .admin-main-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-page-wrap .container {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .admin-shell {
+    border-radius: 14px;
+  }
+
+  .admin-sidebar {
+    padding: 14px 12px;
+  }
+
+  .admin-sidebar-nav {
+    gap: 7px;
+    margin-right: -12px;
+  }
+
+  .admin-nav-btn {
+    padding: 9px 11px;
+    font-size: 0.82rem;
+  }
+
+  .admin-main-content {
+    padding: 13px 10px;
+  }
+
+  .admin-topbar-header {
+    padding: 10px 0;
+  }
+
+  .admin-topbar-inner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .admin-topbar-left {
+    gap: 7px;
+  }
+
+  .admin-topbar-title {
+    font-size: 0.86rem;
+  }
+
+  .admin-topbar-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 /* ================= ADMIN PAGE WRAPPER & LOGIN GATE ================= */
