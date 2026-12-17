@@ -65,6 +65,9 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
     }
 
+    if (source === 'umrah') {
+      await ensureUmrahInquiryDetailsTable(db);
+    }
     const table = source === 'umrah' ? 'umrah_inquiries' : 'flight_inquiries';
     await db.query(`UPDATE ${table} SET status = ? WHERE id = ?`, [status, id]);
 
