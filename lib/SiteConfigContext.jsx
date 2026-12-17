@@ -1078,6 +1078,7 @@ export function SiteConfigProvider({ children }) {
               descBn: option.descBn || '',
               descEn: option.descEn || '',
               price: Number(option.price) || 0,
+              ...(Number(option.days) > 0 ? { days: Math.min(365, Math.floor(Number(option.days))) } : {}),
               ...(option.groupKey ? { groupKey: option.groupKey } : {}),
             },
           ],

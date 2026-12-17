@@ -37,22 +37,24 @@ function extractDurationDays(durationStep, selectedDurationId) {
   const opt = durationStep.options?.find((o) => o.id === selectedDurationId);
   if (!opt) return 1;
 
-  if (typeof opt.days === 'number' && opt.days > 0) {
-    return opt.days;
+  const configuredDays = Number(opt.days);
+  if (Number.isFinite(configuredDays) && configuredDays > 0) {
+    return Math.min(365, Math.floor(configuredDays));
   }
 
-  // Parse 7, 10, 14 (or Bangla digits ৭, ১০, ১৪) from id or English/Bangla label
-  const normalizedText = `${opt.id} ${opt.labelEn || ''} ${opt.labelBn || ''}`.replace(
+  // Prefer visible labels; generated option IDs contain timestamps and must not
+  // be interpreted as package durations.
+  const normalizedLabels = `${opt.labelEn || ''} ${opt.labelBn || ''}`.replace(
     /[০-৯]/g,
     (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)
   );
-  const match = normalizedText.match(/(\d+)/);
+  const match = normalizedLabels.match(/(\d{1,3})/);
   if (match) {
-    const parsed = Number(match[1]);
-    if (parsed > 0) return parsed;
+    return Math.min(365, Math.max(1, Number(match[1])));
   }
 
-  return 1;
+  const idDuration = String(opt.id || '').match(/(?:^|[-_])(\d{1,3})d(?:ays?)?(?:$|[-_])/i);
+  return idDuration ? Math.min(365, Math.max(1, Number(idDuration[1]))) : 1;
 }
 
 function isStepSelectionComplete(step, selections) {

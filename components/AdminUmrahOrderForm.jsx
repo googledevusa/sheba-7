@@ -11,10 +11,14 @@ const DURATION_IDS = new Set(['step-hotel', 'step-makkah', 'step-madinah']);
 
 function extractDays(step, selectedId) {
   const option = step?.options?.find((item) => item.id === selectedId);
-  if (Number(option?.days) > 0) return Number(option.days);
-  const digits = `${option?.id || ''} ${option?.labelEn || ''} ${option?.labelBn || ''}`
+  const configuredDays = Number(option?.days);
+  if (Number.isFinite(configuredDays) && configuredDays > 0) return Math.min(365, Math.floor(configuredDays));
+  const digits = `${option?.labelEn || ''} ${option?.labelBn || ''}`
     .replace(/[০-৯]/g, (digit) => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
-  return Number(digits.match(/\d+/)?.[0]) || 7;
+  const fromLabel = Number(digits.match(/\d{1,3}/)?.[0]);
+  if (fromLabel > 0) return Math.min(365, fromLabel);
+  const fromId = String(option?.id || '').match(/(?:^|[-_])(\d{1,3})d(?:ays?)?(?:$|[-_])/i);
+  return fromId ? Math.min(365, Number(fromId[1])) : 7;
 }
 
 function stepTitle(step, index, lang) {

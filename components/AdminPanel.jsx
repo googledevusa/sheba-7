@@ -26,6 +26,19 @@ function cleanStepTitle(title) {
   return String(title || '').replace(/^\s*[0-9০-৯]+[.)।]?\s*/, '');
 }
 
+function getOptionDayCount(option) {
+  const configured = Number(option?.days);
+  if (Number.isInteger(configured) && configured > 0) return Math.min(365, configured);
+  const labels = `${option?.labelEn || ''} ${option?.labelBn || ''}`.replace(
+    /[০-৯]/g,
+    (digit) => '০১২৩৪৫৬৭৮৯'.indexOf(digit)
+  );
+  const labelDays = Number(labels.match(/\d{1,3}/)?.[0]);
+  if (labelDays > 0) return Math.min(365, labelDays);
+  const idDays = String(option?.id || '').match(/(?:^|[-_])(\d{1,3})d(?:ays?)?(?:$|[-_])/i);
+  return idDays ? Math.min(365, Number(idDays[1])) : '';
+}
+
 const EMPTY_PACKAGE_FORM = {
   bannerTheme: 'emerald',
   isFeatured: false,
@@ -113,6 +126,7 @@ export default function AdminPanel() {
     descBn: '',
     descEn: '',
     price: 0,
+    days: '',
     groupKey: '',
   });
   const [editingOptId, setEditingOptId] = useState(null);
@@ -122,6 +136,7 @@ export default function AdminPanel() {
     descBn: '',
     descEn: '',
     price: 0,
+    days: '',
     groupKey: '',
   });
 
@@ -152,6 +167,7 @@ export default function AdminPanel() {
   const activeStep =
     config.builderSteps.find((s) => s.id === selectedStepId) || config.builderSteps[0] || null;
   const activeSelectionGroups = activeStep?.selectionGroups || [];
+  const isDurationStep = activeStep?.key === 'duration' || activeStep?.id === 'step-duration';
 
   const handleCreatePackage = (e) => {
     e.preventDefault();
@@ -238,12 +254,15 @@ export default function AdminPanel() {
     e.preventDefault();
     if (!activeStep) return;
     if (!newOption.labelBn.trim() && !newOption.labelEn.trim()) return;
+    const optionDays = Number(newOption.days);
+    if (isDurationStep && (!Number.isInteger(optionDays) || optionDays < 1 || optionDays > 365)) return;
     addStepOption(activeStep.id, {
       labelBn: newOption.labelBn.trim() || newOption.labelEn.trim(),
       labelEn: newOption.labelEn.trim() || newOption.labelBn.trim(),
       descBn: newOption.descBn.trim(),
       descEn: newOption.descEn.trim(),
       price: Number(newOption.price) || 0,
+      ...(isDurationStep ? { days: optionDays } : {}),
       ...(activeSelectionGroups.length
         ? { groupKey: newOption.groupKey || activeSelectionGroups[0].key }
         : {}),
@@ -254,6 +273,7 @@ export default function AdminPanel() {
       descBn: '',
       descEn: '',
       price: 0,
+      days: '',
       groupKey: activeSelectionGroups[0]?.key || '',
     });
   };
@@ -1161,6 +1181,21 @@ export default function AdminPanel() {
                           value={newOption.price}
                           onChange={(e) => setNewOption({ ...newOption, price: e.target.value })}
                         />
+                        {isDurationStep && (
+                          <label className="admin-duration-days-field">
+                            {lang === 'bn' ? 'প্যাকেজে দিনের সংখ্যা *' : 'Package length in days *'}
+                            <input
+                              type="number"
+                              min="1"
+                              max="365"
+                              step="1"
+                              required
+                              placeholder={lang === 'bn' ? 'যেমন: ৩০' : 'Example: 30'}
+                              value={newOption.days}
+                              onChange={(e) => setNewOption({ ...newOption, days: e.target.value })}
+                            />
+                          </label>
+                        )}
                         <button type="submit" className="btn-next">
                           {lang === 'bn' ? '+ অপশন যোগ করুন' : '+ Add Option'}
                         </button>
@@ -1222,12 +1257,30 @@ export default function AdminPanel() {
                                     }
                                     placeholder="Price"
                                   />
+                                  {isDurationStep && (
+                                    <label className="admin-duration-days-field">
+                                      {lang === 'bn' ? 'প্যাকেজে দিনের সংখ্যা *' : 'Package length in days *'}
+                                      <input
+                                        type="number"
+                                        min="1"
+                                        max="365"
+                                        step="1"
+                                        required
+                                        value={editOptForm.days}
+                                        onChange={(e) => setEditOptForm({ ...editOptForm, days: e.target.value })}
+                                      />
+                                    </label>
+                                  )}
                                   <div className="admin-row-actions">
                                     <button
                                       type="button"
                                       className="admin-btn-save"
+                                      disabled={isDurationStep && (!Number.isInteger(Number(editOptForm.days)) || Number(editOptForm.days) < 1 || Number(editOptForm.days) > 365)}
                                       onClick={() => {
-                                        updateStepOption(activeStep.id, opt.id, editOptForm);
+                                        updateStepOption(activeStep.id, opt.id, {
+                                          ...editOptForm,
+                                          ...(isDurationStep ? { days: Number(editOptForm.days) } : {}),
+                                        });
                                         setEditingOptId(null);
                                       }}
                                     >
@@ -1255,6 +1308,7 @@ export default function AdminPanel() {
                                         } • `}
                                       {lang === 'bn' ? opt.descBn : opt.descEn} •{' '}
                                       <b>৳{Number(opt.price || 0).toLocaleString('en-US')}</b>
+                                      {isDurationStep && <> • <b>{getOptionDayCount(opt)} {lang === 'bn' ? 'দিন' : 'days'}</b></>}
                                     </div>
                                   </div>
                                   <div className="admin-row-actions">
@@ -1269,6 +1323,7 @@ export default function AdminPanel() {
                                           descBn: opt.descBn || '',
                                           descEn: opt.descEn || '',
                                           price: opt.price || 0,
+                                          days: getOptionDayCount(opt),
                                           groupKey: opt.groupKey || activeSelectionGroups[0]?.key || '',
                                         });
                                       }}
