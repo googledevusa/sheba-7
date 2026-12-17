@@ -670,7 +670,12 @@ export default function Builder() {
             ) : (
               <>
                 <ul className="summary-selected-list">
-                  {selectedSummaryItems.map((item) => (
+                  {selectedSummaryItems.map((item) => {
+                    const displayedPrice = item.isOneTime
+                      ? item.price
+                      : item.price * travelers;
+
+                    return (
                     <li
                       key={item.stepId}
                       className="summary-selected-item"
@@ -710,14 +715,15 @@ export default function Builder() {
                         ) : null}
                       </div>
                       <span className="summary-item-price">
-                        {item.price > 0
-                          ? formatBDT(item.price)
+                        {displayedPrice > 0
+                          ? formatBDT(displayedPrice)
                           : lang === 'bn'
                           ? '৳০'
                           : '৳0'}
                       </span>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
 
                 <div className="summary-totals-block">
