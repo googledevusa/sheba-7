@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/mysql';
 import { hasValidAdminSession } from '@/lib/admin-auth';
+import { ensureUmrahInquiryDetailsTable } from '@/lib/umrahInquiryDetails';
 
 export async function GET(request) {
   try {
@@ -22,10 +23,23 @@ export async function GET(request) {
     }
 
     if (type === 'all' || type === 'umrah') {
+      await ensureUmrahInquiryDetailsTable(db);
       const [umrahRows] = await db.query(
-        'SELECT * FROM umrah_inquiries ORDER BY created_at DESC LIMIT 200'
+        `SELECT inquiries.*, details.selected_data
+         FROM umrah_inquiries AS inquiries
+         LEFT JOIN umrah_inquiry_details AS details
+           ON details.reference_code = inquiries.reference_code
+         ORDER BY inquiries.created_at DESC
+         LIMIT 200`
       );
-      umrah = umrahRows;
+      umrah = umrahRows.map((row) => {
+        if (!row.selected_data) return { ...row, selected_data: null };
+        try {
+          return { ...row, selected_data: JSON.parse(row.selected_data) };
+        } catch {
+          return { ...row, selected_data: null };
+        }
+      });
     }
 
     return NextResponse.json({ flights, umrah });

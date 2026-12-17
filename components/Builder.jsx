@@ -282,11 +282,24 @@ export default function Builder() {
             visaIncluded: selectedSummaryItems.some((item) =>
               `${item.stepKey} ${item.stepId}`.toLowerCase().includes('visa')
             ),
-            pricePerPerson: Math.round(grandTotal / Math.max(1, travelers)),
+            pricePerPerson: perPersonTotal,
             totalPackageCost: grandTotal,
-            selections: selectedSummaryItems.map((item) => ({
-              label: item.stepTitle,
-              value: item.optionLabel,
+            pricing: {
+              travelers,
+              perPersonSubtotal: perPersonTotal,
+              fixedCharges: oneTimeTotal,
+              total: grandTotal,
+            },
+            selectedItems: selectedSummaryItems.map((item) => ({
+              id: item.stepId,
+              stepKey: item.stepKey,
+              stepIndex: item.stepIndex,
+              stepTitle: item.stepTitle,
+              optionLabel: item.optionLabel,
+              unitPrice: item.unitPrice,
+              durationMultiplier: item.multipliesByDays ? item.dayMultiplier : 1,
+              amountPerPerson: item.price,
+              isOneTime: item.isOneTime,
             })),
           },
         }),

@@ -57,6 +57,123 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
   };
 
   const formatBDT = (amount) => `৳${Number(amount || 0).toLocaleString('en-US')}`;
+  const formatItemCalculation = (item) => {
+    if (item.isOneTime) {
+      return item.durationMultiplier > 1
+        ? `${formatBDT(item.unitPrice)} × ${item.durationMultiplier} ${isBn ? 'দিন' : 'days'}`
+        : isBn
+        ? 'এককালীন চার্জ'
+        : 'Fixed charge';
+    }
+
+    return item.durationMultiplier > 1
+      ? `${formatBDT(item.unitPrice)} × ${item.durationMultiplier} ${isBn ? 'দিন' : 'days'} × ${item.quantity} ${isBn ? 'জন' : 'travelers'} = ${formatBDT(item.lineTotal)}`
+      : `${formatBDT(item.amountPerPerson)} × ${item.quantity} ${isBn ? 'জন' : 'travelers'} = ${formatBDT(item.lineTotal)}`;
+  };
+
+  const downloadInvoicePdf = (row) => {
+    const popup = window.open('', '_blank');
+    if (!popup) {
+      setError(
+        isBn
+          ? 'ইনভয়েস খুলতে পারেনি। ব্রাউজারে পপ-আপ অনুমতি দিন।'
+          : 'The invoice window was blocked. Allow pop-ups and try again.'
+      );
+      return;
+    }
+
+    const escapeHtml = (value) =>
+      String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character]);
+    const snapshot = row.selected_data || {};
+    const items = Array.isArray(snapshot.items) ? snapshot.items : [];
+    const pricing = snapshot.pricing || {};
+    const invoiceDate = row.created_at
+      ? new Date(row.created_at).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB')
+      : new Date().toLocaleDateString(isBn ? 'bn-BD' : 'en-GB');
+    const rowsHtml = items.length
+      ? items
+          .map(
+            (item) => `
+              <tr>
+                <td>${escapeHtml(item.stepTitle)}</td>
+                <td>${escapeHtml(item.optionLabel)}</td>
+                <td>${escapeHtml(formatItemCalculation(item))}</td>
+                <td class="amount">${escapeHtml(formatBDT(item.lineTotal))}</td>
+              </tr>`
+          )
+          .join('')
+      : `<tr><td colspan="4">${isBn ? 'এই পুরোনো বুকিংয়ের নির্বাচিত ধাপের বিস্তারিত সংরক্ষিত নেই।' : 'Detailed selected steps were not saved for this older booking.'}</td></tr>`;
+    const title = isBn ? 'বুকিং ইনভয়েস' : 'Booking Invoice';
+    const html = `<!doctype html>
+      <html lang="${isBn ? 'bn' : 'en'}">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>${escapeHtml(title)} - ${escapeHtml(row.reference_code)}</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <style>
+          @page { size: A4; margin: 16mm; }
+          * { box-sizing: border-box; }
+          body { margin: 0; color: #172033; font: 12px/1.55 'Noto Sans Bengali', 'Plus Jakarta Sans', Arial, sans-serif; }
+          .invoice { max-width: 900px; margin: 0 auto; }
+          .toolbar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+          .toolbar button { border: 0; border-radius: 7px; background: #1d5ce6; color: white; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+          header { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid #1d5ce6; padding-bottom: 16px; margin-bottom: 22px; }
+          h1 { color: #1d5ce6; font-size: 24px; margin: 0 0 5px; }
+          h2 { font-size: 15px; margin: 0 0 10px; }
+          p { margin: 3px 0; }
+          .muted { color: #64748b; }
+          .meta { text-align: right; }
+          .customer { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0 24px; }
+          .box { border: 1px solid #dbe3ee; border-radius: 8px; padding: 12px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+          th, td { border: 1px solid #dbe3ee; padding: 8px; text-align: left; vertical-align: top; }
+          th { background: #f1f5f9; }
+          .amount { text-align: right; white-space: nowrap; font-weight: 700; }
+          .totals { width: min(100%, 360px); margin: 18px 0 0 auto; }
+          .total-row { display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px solid #e2e8f0; padding: 7px 0; }
+          .grand { color: #1d5ce6; font-size: 17px; font-weight: 800; border-top: 2px solid #1d5ce6; margin-top: 4px; }
+          footer { color: #64748b; border-top: 1px solid #dbe3ee; margin-top: 28px; padding-top: 12px; }
+          @media print { .no-print { display: none !important; } }
+        </style>
+      </head>
+      <body>
+        <main class="invoice">
+          <div class="toolbar no-print"><button onclick="window.print()">${isBn ? 'PDF ডাউনলোড / প্রিন্ট' : 'Download PDF / Print'}</button></div>
+          <header>
+            <div><h1>Sheba Travels International</h1><p class="muted">shebatravels.net</p></div>
+            <div class="meta"><h1>${escapeHtml(title)}</h1><p><strong>${isBn ? 'রেফারেন্স' : 'Reference'}:</strong> ${escapeHtml(row.reference_code)}</p><p><strong>${isBn ? 'তারিখ' : 'Date'}:</strong> ${escapeHtml(invoiceDate)}</p></div>
+          </header>
+          <section class="customer">
+            <div class="box"><h2>${isBn ? 'গ্রাহকের তথ্য' : 'Customer'}</h2><p><strong>${escapeHtml(row.customer_name)}</strong></p><p>${escapeHtml(row.customer_phone)}</p><p>${escapeHtml(row.customer_email || '')}</p>${row.notes ? `<p>${escapeHtml(row.notes)}</p>` : ''}</div>
+            <div class="box"><h2>${isBn ? 'প্যাকেজ' : 'Package'}</h2><p>${escapeHtml(row.package_name || 'Custom Umrah Package')}</p><p>${escapeHtml(row.duration_days)} ${isBn ? 'দিন' : 'days'} • ${escapeHtml(snapshot.travelers || row.travelers)} ${isBn ? 'জন যাত্রী' : 'travelers'}</p><p>${isBn ? 'মক্কা হোটেল' : 'Makkah hotel'}: ${escapeHtml(row.makkah_hotel)}</p><p>${isBn ? 'মদিনা হোটেল' : 'Madinah hotel'}: ${escapeHtml(row.madinah_hotel)}</p><p>${isBn ? 'যাতায়াত' : 'Transport'}: ${escapeHtml(row.transport_type)}</p></div>
+          </section>
+          <h2>${isBn ? 'নির্বাচিত ধাপ ও মূল্য হিসাব' : 'Selected Steps & Pricing Calculation'}</h2>
+          <table><thead><tr><th>${isBn ? 'ধাপ' : 'Step'}</th><th>${isBn ? 'নির্বাচিত অপশন' : 'Selected option'}</th><th>${isBn ? 'হিসাব' : 'Calculation'}</th><th class="amount">${isBn ? 'মোট' : 'Total'}</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+          <section class="totals">
+            <div class="total-row"><span>${isBn ? 'জনপ্রতি মোট' : 'Per-person subtotal'}</span><strong>${escapeHtml(formatBDT(pricing.perPersonSubtotal ?? row.price_per_person))}</strong></div>
+            <div class="total-row"><span>${isBn ? 'এককালীন চার্জ' : 'One-time charges'}</span><strong>${escapeHtml(formatBDT(pricing.fixedCharges ?? Math.max(0, Number(row.total_package_cost || 0) - Number(row.price_per_person || 0) * Number(row.travelers || 1))))}</strong></div>
+            <div class="total-row"><span>${isBn ? 'যাত্রী সংখ্যা' : 'Travelers'}</span><strong>${escapeHtml(snapshot.travelers || row.travelers)}</strong></div>
+            <div class="total-row grand"><span>${isBn ? 'সর্বমোট' : 'Grand total'}</span><strong>${escapeHtml(formatBDT(pricing.total ?? row.total_package_cost))}</strong></div>
+          </section>
+          <footer>${isBn ? 'এই ইনভয়েসটি নির্বাচিত ওমরাহ প্যাকেজ ও সংরক্ষিত মূল্য হিসাবের সারসংক্ষেপ।' : 'This invoice summarizes the selected Umrah package and saved pricing calculation.'}</footer>
+        </main>
+      </body></html>`;
+
+    popup.document.open();
+    popup.document.write(html);
+    popup.document.close();
+    popup.focus();
+    window.setTimeout(() => popup.print(), 700);
+  };
 
   return (
     <div className="admin-inq-wrap">
@@ -172,7 +289,9 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
                       <th>Customer</th>
                       <th>Package & Duration</th>
                       <th>Hotels & Transport</th>
+                      <th>{isBn ? 'নির্বাচিত ধাপ ও হিসাব' : 'Selected Steps & Calculation'}</th>
                       <th>Total Cost</th>
+                      <th>{isBn ? 'ইনভয়েস' : 'Invoice'}</th>
                       <th>Mail</th>
                       <th>Status</th>
                     </tr>
@@ -198,7 +317,46 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
                           <div>{row.transport_type}</div>
                         </td>
                         <td>
+                          {Array.isArray(row.selected_data?.items) && row.selected_data.items.length > 0 ? (
+                            <details className="inq-selected-details">
+                              <summary>
+                                {isBn
+                                  ? `${row.selected_data.items.length}টি নির্বাচিত ধাপ`
+                                  : `${row.selected_data.items.length} selected steps`}
+                              </summary>
+                              <ul>
+                                {row.selected_data.items.map((item) => (
+                                  <li key={item.id}>
+                                    <strong>{item.stepTitle}</strong>
+                                    <div>{item.optionLabel}</div>
+                                    <small>{formatItemCalculation(item)}</small>
+                                    <b>{formatBDT(item.lineTotal)}</b>
+                                  </li>
+                                ))}
+                              </ul>
+                              <div className="inq-selected-totals">
+                                <div>{isBn ? 'জনপ্রতি মোট' : 'Per-person subtotal'} <strong>{formatBDT(row.selected_data.pricing?.perPersonSubtotal)}</strong></div>
+                                <div>{isBn ? 'এককালীন চার্জ' : 'Fixed charges'} <strong>{formatBDT(row.selected_data.pricing?.fixedCharges)}</strong></div>
+                                <div>{isBn ? 'সর্বমোট' : 'Grand total'} <strong>{formatBDT(row.selected_data.pricing?.total)}</strong></div>
+                              </div>
+                            </details>
+                          ) : (
+                            <span className="inq-no-details">
+                              {isBn ? 'বিস্তারিত নেই' : 'No itemized details'}
+                            </span>
+                          )}
+                        </td>
+                        <td>
                           <strong>{formatBDT(row.total_package_cost)}</strong>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="inq-invoice-btn"
+                            onClick={() => downloadInvoicePdf(row)}
+                          >
+                            {isBn ? 'PDF ডাউনলোড' : 'Download PDF'}
+                          </button>
                         </td>
                         <td>{row.email_sent ? 'Sent ✓' : 'Pending'}</td>
                         <td>
@@ -217,7 +375,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
                       </tr>
                     ))}
                     {umrah.length === 0 && (
-                      <tr><td colSpan={7}>{isBn ? 'কোনো ওমরাহ বুকিং পাওয়া যায়নি।' : 'No Umrah bookings found.'}</td></tr>
+                      <tr><td colSpan={9}>{isBn ? 'কোনো ওমরাহ বুকিং পাওয়া যায়নি।' : 'No Umrah bookings found.'}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -240,6 +398,54 @@ export default function AdminInquiriesDashboard({ initialTab = 'all' }) {
           border-radius: 8px;
           background: #fef2f2;
           color: #b91c1c;
+        }
+        .inq-selected-details {
+          min-width: 220px;
+          max-width: 360px;
+        }
+        .inq-selected-details summary {
+          color: #1d5ce6;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .inq-selected-details ul {
+          max-height: 260px;
+          overflow: auto;
+          padding-left: 18px;
+          margin: 8px 0;
+        }
+        .inq-selected-details li {
+          padding: 7px 0;
+          border-bottom: 1px solid #e2e8f0;
+        }
+        .inq-selected-details small {
+          display: block;
+          color: #0369a1;
+          margin: 3px 0;
+        }
+        .inq-selected-details li b {
+          display: block;
+          color: #1d5ce6;
+        }
+        .inq-selected-totals > div {
+          display: flex;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 3px 0;
+        }
+        .inq-no-details {
+          color: #64748b;
+          font-size: 0.8rem;
+        }
+        .inq-invoice-btn {
+          padding: 7px 10px;
+          border: 0;
+          border-radius: 7px;
+          background: #1d5ce6;
+          color: #fff;
+          font-weight: 700;
+          white-space: nowrap;
+          cursor: pointer;
         }
         .admin-inq-header {
           display: flex;

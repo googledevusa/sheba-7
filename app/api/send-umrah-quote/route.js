@@ -4,6 +4,12 @@ import {
   generateReferenceCode,
   sendInquiryEmails,
 } from '@/lib/inquiryMailer';
+import {
+  createUmrahBookingSnapshot,
+  ensureUmrahInquiryDetailsTable,
+} from '@/lib/umrahInquiryDetails';
+
+const formatBDT = (amount) => `৳${Number(amount || 0).toLocaleString('en-US')}`;
 
 export async function POST(request) {
   try {
@@ -61,16 +67,39 @@ export async function POST(request) {
     const visaIncluded =
       umrahData.visaIncluded !== undefined ? Boolean(umrahData.visaIncluded) : true;
 
-    const totalPackageCost = Number(
+    const submittedTotalPackageCost = Number(
       umrahData.totalPackageCost ??
         umrahData.totalPrice ??
         body.totalPrice ??
         0
     );
-    const pricePerPerson = Number(
+    const submittedPricePerPerson = Number(
       umrahData.pricePerPerson ??
-        (travelers > 0 ? Math.round(totalPackageCost / travelers) : totalPackageCost)
+        (travelers > 0
+          ? Math.round(submittedTotalPackageCost / travelers)
+          : submittedTotalPackageCost)
     );
+    const bookingSnapshot = createUmrahBookingSnapshot(
+      umrahData.selectedItems || umrahData.selections,
+      travelers
+    );
+    const hasItemizedPrices = bookingSnapshot.items.length > 0;
+    const fixedChargesFromSubmittedTotal = Math.max(
+      0,
+      submittedTotalPackageCost - submittedPricePerPerson * travelers
+    );
+    if (!hasItemizedPrices) {
+      bookingSnapshot.pricing = {
+        currency: 'BDT',
+        perPersonSubtotal: submittedPricePerPerson,
+        fixedCharges: fixedChargesFromSubmittedTotal,
+        total: submittedTotalPackageCost,
+      };
+    }
+    const pricePerPerson = bookingSnapshot.pricing.perPersonSubtotal;
+    const totalPackageCost = bookingSnapshot.pricing.total;
+
+    await ensureUmrahInquiryDetailsTable(pool);
 
     await pool.query(
       `INSERT INTO umrah_inquiries (
@@ -96,8 +125,29 @@ export async function POST(request) {
       ]
     );
 
+    await pool.query(
+      `INSERT INTO umrah_inquiry_details (reference_code, selected_data)
+       VALUES (?, ?)
+       ON DUPLICATE KEY UPDATE selected_data = VALUES(selected_data)`,
+      [referenceCode, JSON.stringify(bookingSnapshot)]
+    );
+
     let emailSent = false;
     let mailError = '';
+
+    const selectedItemRows = bookingSnapshot.items.map((item) => {
+      const calculation = item.isOneTime
+        ? item.durationMultiplier > 1
+          ? `${formatBDT(item.unitPrice)} × ${item.durationMultiplier} days = ${formatBDT(item.lineTotal)}`
+          : `Fixed charge: ${formatBDT(item.lineTotal)}`
+        : item.durationMultiplier > 1
+        ? `${formatBDT(item.unitPrice)} × ${item.durationMultiplier} days × ${travelers} = ${formatBDT(item.lineTotal)}`
+        : `${formatBDT(item.amountPerPerson)} × ${travelers} = ${formatBDT(item.lineTotal)}`;
+      return {
+        label: `${item.stepTitle}: ${item.optionLabel}`,
+        value: calculation,
+      };
+    });
 
     try {
       emailSent = await sendInquiryEmails({
@@ -119,10 +169,11 @@ export async function POST(request) {
           { label: 'Madinah Hotel', value: madinahHotel },
           { label: 'Transport', value: transportType },
           { label: 'Umrah Visa', value: visaIncluded ? 'Included' : 'Not Included' },
-          {
-            label: 'Total Package Cost',
-            value: `৳${totalPackageCost.toLocaleString('en-US')} (৳${pricePerPerson.toLocaleString('en-US')}/pax)`,
-          },
+          ...selectedItemRows,
+          { label: 'Per-person subtotal', value: formatBDT(pricePerPerson) },
+          { label: 'One-time charges', value: formatBDT(bookingSnapshot.pricing.fixedCharges) },
+          { label: 'Travelers', value: `${travelers}` },
+          { label: 'Grand total', value: formatBDT(totalPackageCost) },
         ],
       });
 
