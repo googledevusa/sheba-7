@@ -101,7 +101,7 @@ export async function POST(request) {
         [emailSent ? 1 : 0, referenceCode]
       );
     } catch (smtpErr) {
-      console.error('Email delivery or status update error in /api/send-flight-quote:', smtpErr);
+      console.error('Email delivery or status update error in /backend/send-flight-quote:', smtpErr);
       emailSent = false;
       mailError = smtpErr?.message || 'SMTP delivery failed';
     }
@@ -128,7 +128,7 @@ export async function POST(request) {
       emailSent: true,
     });
   } catch (error) {
-    console.error('POST /api/send-flight-quote error:', error);
+    console.error('POST /backend/send-flight-quote error:', error);
     return NextResponse.json(
       {
         success: false,

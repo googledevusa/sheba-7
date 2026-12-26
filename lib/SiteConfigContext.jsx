@@ -674,7 +674,7 @@ export function SiteConfigProvider({ children }) {
       }
 
       try {
-        const response = await fetch('/api/admin/data', { cache: 'no-store' });
+        const response = await fetch('/backend/admin/data', { cache: 'no-store' });
         if (!response.ok) {
           throw new Error(`Site configuration request failed with status ${response.status}.`);
         }
@@ -734,7 +734,7 @@ export function SiteConfigProvider({ children }) {
     saveQueue.current = saveQueue.current
       .catch(() => {})
       .then(async () => {
-        const response = await fetch('/api/admin/data', {
+        const response = await fetch('/backend/admin/data', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

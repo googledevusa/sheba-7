@@ -8,7 +8,7 @@ export default function WhatsAppFloat() {
   const [whatsappNumber, setWhatsappNumber] = useState('8801679091773');
 
   useEffect(() => {
-    fetch('/api/admin/data')
+    fetch('/backend/admin/data')
       .then((res) => res.json())
       .then((data) => {
         if (data?.whatsappNumber) {

@@ -320,7 +320,7 @@ export default function TravelSearchSection() {
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/airports?q=${encodeURIComponent(trimmed)}`);
+        const res = await fetch(`/backend/airports?q=${encodeURIComponent(trimmed)}`);
         if (!res.ok) return;
         const data = await res.json();
         if (!cancelled && Array.isArray(data?.airports)) {
@@ -541,7 +541,7 @@ export default function TravelSearchSection() {
         cabinClass,
         travelers: String(travelers),
       });
-      const res = await fetch(`/api/flights?${params.toString()}`, { cache: 'no-store' });
+      const res = await fetch(`/backend/flights?${params.toString()}`, { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data?.error || 'Could not load flight costs');
@@ -612,7 +612,7 @@ export default function TravelSearchSection() {
     };
 
     try {
-      const res = await fetch('/api/send-flight-quote', {
+      const res = await fetch('/backend/send-flight-quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

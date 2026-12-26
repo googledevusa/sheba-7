@@ -14,7 +14,7 @@ export default function AdminPage() {
   useEffect(() => {
     let cancelled = false;
 
-    fetch('/api/admin/auth', { cache: 'no-store' })
+    fetch('/backend/admin/auth', { cache: 'no-store' })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) {
@@ -46,7 +46,7 @@ export default function AdminPage() {
     setAuthError('');
 
     try {
-      const response = await fetch('/api/admin/auth', {
+      const response = await fetch('/backend/admin/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ passcode: passcodeInput }),
@@ -81,7 +81,7 @@ export default function AdminPage() {
     setPasscodeInput('');
 
     try {
-      const response = await fetch('/api/admin/auth', { method: 'DELETE' });
+      const response = await fetch('/backend/admin/auth', { method: 'DELETE' });
       if (!response.ok) throw new Error(`Logout failed with status ${response.status}.`);
     } catch (error) {
       console.error('Admin sign-out request failed:', error);

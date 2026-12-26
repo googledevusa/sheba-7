@@ -97,7 +97,7 @@ export default function AdminUmrahOrderForm({ builderSteps = [], lang = 'en', on
         return stepItems.map(({ groupKey, ...item }) => item);
       });
       const getOptionByKey = (key) => items.find((item) => item.stepKey === key)?.optionLabel || 'Custom Selection';
-      const response = await fetch('/api/admin/inquiries', {
+      const response = await fetch('/backend/admin/inquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

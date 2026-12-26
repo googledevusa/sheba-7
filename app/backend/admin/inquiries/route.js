@@ -83,7 +83,7 @@ export async function POST(request) {
 
     return NextResponse.json({ success: true, referenceCode });
   } catch (error) {
-    console.error('POST /api/admin/inquiries error:', error);
+    console.error('POST /backend/admin/inquiries error:', error);
     return NextResponse.json(
       { error: `Unable to create Umrah order${error?.code ? ` (${error.code})` : ''}: ${error?.message || 'Database error'}` },
       { status: 500 }
@@ -133,7 +133,7 @@ export async function GET(request) {
 
     return NextResponse.json({ flights, umrah });
   } catch (error) {
-    console.error('GET /api/admin/inquiries error:', error);
+    console.error('GET /backend/admin/inquiries error:', error);
     return NextResponse.json(
       {
         error: `Failed to load inquiries${error?.code ? ` (${error.code})` : ''}: ${error?.message || 'Database error'}`,
@@ -166,7 +166,7 @@ export async function PATCH(request) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('PATCH /api/admin/inquiries error:', error);
+    console.error('PATCH /backend/admin/inquiries error:', error);
     return NextResponse.json(
       { error: `Failed to update inquiry status${error?.code ? ` (${error.code})` : ''}: ${error?.message || 'Database error'}` },
       { status: 500 }

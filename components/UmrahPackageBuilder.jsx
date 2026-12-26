@@ -145,7 +145,7 @@ export default function CustomPackageBuilder() {
     setIsSubmitting(true);
 
     try {
-      const res = await fetch('/api/send-umrah-quote', {
+      const res = await fetch('/backend/send-umrah-quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

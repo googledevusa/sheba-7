@@ -361,7 +361,7 @@ export async function GET(request) {
       flights: routeOptions,
     });
   } catch (error) {
-    console.error('GET /api/flights error:', error);
+    console.error('GET /backend/flights error:', error);
     return NextResponse.json(
       { error: 'Failed to fetch flights from Aviationstack' },
       { status: 500 }

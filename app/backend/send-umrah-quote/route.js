@@ -183,7 +183,7 @@ export async function POST(request) {
         [emailSent ? 1 : 0, referenceCode]
       );
     } catch (smtpErr) {
-      console.error('Email delivery or status update error in /api/send-umrah-quote:', smtpErr);
+      console.error('Email delivery or status update error in /backend/send-umrah-quote:', smtpErr);
       emailSent = false;
       mailError = smtpErr?.message || 'Email delivery failed';
     }
@@ -210,7 +210,7 @@ export async function POST(request) {
       emailSent,
     });
   } catch (error) {
-    console.error('POST /api/send-umrah-quote error:', error);
+    console.error('POST /backend/send-umrah-quote error:', error);
     return NextResponse.json(
       {
         success: false,

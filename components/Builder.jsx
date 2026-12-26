@@ -263,7 +263,7 @@ export default function Builder() {
       )?.optionLabel || 'Custom Selection';
 
     try {
-      const response = await fetch('/api/send-umrah-quote', {
+      const response = await fetch('/backend/send-umrah-quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

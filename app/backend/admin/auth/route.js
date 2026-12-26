@@ -44,7 +44,7 @@ export async function POST(request) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
       maxAge: ADMIN_SESSION_SECONDS,
-      path: '/api',
+      path: '/backend',
     });
     return response;
   } catch (error) {
@@ -63,7 +63,7 @@ export async function DELETE() {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     maxAge: 0,
-    path: '/api',
+    path: '/backend',
   });
   return response;
 }

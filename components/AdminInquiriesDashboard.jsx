@@ -18,7 +18,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
   const loadInquiries = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/inquiries?type=all', {
+      const res = await fetch('/backend/admin/inquiries?type=all', {
         cache: 'no-store',
       });
       const data = await res.json();
@@ -63,7 +63,7 @@ export default function AdminInquiriesDashboard({ initialTab = 'all', builderSte
 
   const handleStatusChange = async (source, id, status) => {
     try {
-      const response = await fetch('/api/admin/inquiries', {
+      const response = await fetch('/backend/admin/inquiries', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ source, id, status }),
