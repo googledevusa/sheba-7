@@ -26,8 +26,8 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    if (!process.env.ADMIN_PASSCODE || !process.env.ADMIN_SESSION_SECRET) {
-      throw new Error('Admin authentication environment variables are missing.');
+    if (!process.env.ADMIN_PASSCODE) {
+      throw new Error('ADMIN_PASSCODE is not configured.');
     }
 
     const body = await request.json();
